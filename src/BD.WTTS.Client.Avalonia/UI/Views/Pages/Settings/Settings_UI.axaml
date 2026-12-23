@@ -1,0 +1,157 @@
+<UserControl
+    d:DesignHeight="680"
+    d:DesignWidth="1080"
+    mc:Ignorable="d"
+    x:Class="BD.WTTS.UI.Views.Pages.Settings_UI"
+    x:CompileBindings="True"
+    x:DataType="spp:SettingsPageViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:generic="using:System.Collections.Generic"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ms="https://steampp.net/settings"
+    xmlns:s="https://steampp.net/services"
+    xmlns:spp="https://steampp.net/ui"
+    xmlns:ui="using:FluentAvalonia.UI.Controls"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Spacing="{StaticResource SettingsSpacing}">
+        <TextBlock
+            Margin="0,0,0,10"
+            Text="{x:Static spp:Strings.Settings_UI}"
+            Theme="{StaticResource SubtitleTextBlockStyle}" />
+
+        <spp:OptionsDisplayItem
+            Description="{x:Static spp:Strings.Settings_UI_ThemeStyle}"
+            Header="{x:Static spp:Strings.Settings_Theme}"
+            Icon="DarkTheme">
+            <spp:OptionsDisplayItem.ActionButton>
+                <ComboBox SelectedItem="{Binding Source={x:Static ms:UISettings.Theme}, Path=Value, Mode=TwoWay, Converter={StaticResource EnumConverter}, ConverterParameter={x:Type spp:AppTheme}}">
+                    <ComboBox.Items>
+                        <spp:AppTheme>FollowingSystem</spp:AppTheme>
+                        <spp:AppTheme>Light</spp:AppTheme>
+                        <spp:AppTheme>Dark</spp:AppTheme>
+                    </ComboBox.Items>
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate DataType="spp:AppTheme">
+                            <TextBlock Text="{Binding ., Converter={StaticResource EnumLocalizationNameConverter}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </spp:OptionsDisplayItem.ActionButton>
+        </spp:OptionsDisplayItem>
+
+        <spp:OptionsDisplayItem
+            Description="{x:Static spp:Strings.Settings_UI_AccentColor}"
+            Expands="True"
+            Header="{x:Static spp:Strings.Settings_ThemeAccent}"
+            Icon="ColorLine"
+            IsExpanded="{Binding Path=IsChecked, ElementName=AccentCustom, Mode=OneWay}">
+            <spp:OptionsDisplayItem.ActionButton>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <RadioButton Content="{x:Static spp:Strings.Settings_UI_SystemDefault}" IsChecked="{Binding Source={x:Static ms:UISettings.UseSystemThemeAccent}, Path=Value, Mode=TwoWay}" />
+                    <RadioButton
+                        Content="{x:Static spp:Strings.Settings_UI_Custom}"
+                        IsChecked="{Binding Source={x:Static ms:UISettings.UseSystemThemeAccent}, Path=!Value, Mode=OneWay}"
+                        x:Name="AccentCustom" />
+                </StackPanel>
+            </spp:OptionsDisplayItem.ActionButton>
+            <spp:OptionsDisplayItem.Content>
+                <StackPanel Spacing="4">
+                    <TextBlock Margin="24,6,0,6" Text="{x:Static spp:Strings.L10nApp_WindowsColors}" />
+
+                    <ListBox
+                        AutoScrollToSelectedItem="False"
+                        HorizontalAlignment="Left"
+                        Margin="24,0,24,12"
+                        MaxWidth="441"
+                        Name="ColorListBox"
+                        SelectedItem="{Binding Source={x:Static ms:UISettings.ThemeAccent}, Converter={StaticResource ColorStringToBrushConverter}, Path=Value, Mode=TwoWay}">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem">
+                                <Setter Property="Width" Value="48" />
+                                <Setter Property="Height" Value="48" />
+                                <Setter Property="MinWidth" Value="0" />
+                                <Setter Property="Margin" Value="1 1 0 0" />
+                                <Setter Property="Template">
+                                    <ControlTemplate>
+                                        <Panel>
+                                            <Border
+                                                BorderThickness="2"
+                                                CornerRadius="{StaticResource ControlCornerRadius}"
+                                                Name="Root">
+                                                <Border.Background>
+                                                    <SolidColorBrush Color="{Binding}" />
+                                                </Border.Background>
+                                            </Border>
+
+                                            <Border
+                                                Background="{DynamicResource FocusStrokeColorOuter}"
+                                                Height="20"
+                                                HorizontalAlignment="Right"
+                                                Margin="0,2,2,0"
+                                                Name="Check"
+                                                VerticalAlignment="Top"
+                                                Width="20">
+                                                <ui:FASymbolIcon
+                                                    FontSize="18"
+                                                    Foreground="{DynamicResource SystemAccentColor}"
+                                                    Symbol="Checkmark" />
+                                            </Border>
+                                        </Panel>
+                                    </ControlTemplate>
+                                </Setter>
+                            </Style>
+                            <Style Selector="ListBoxItem /template/ Border#Check">
+                                <Setter Property="IsVisible" Value="False" />
+                            </Style>
+                            <Style Selector="ListBoxItem:pointerover /template/ Border#Root">
+                                <Setter Property="BorderBrush" Value="{DynamicResource FocusStrokeColorOuter}" />
+                            </Style>
+                            <Style Selector="ListBoxItem:selected /template/ Border#Root">
+                                <Setter Property="BorderBrush" Value="{DynamicResource FocusStrokeColorOuter}" />
+                            </Style>
+                            <Style Selector="ListBoxItem:selected /template/ Border#Check">
+                                <Setter Property="IsVisible" Value="True" />
+                            </Style>
+                        </ListBox.Styles>
+                    </ListBox>
+
+                    <DockPanel LastChildFill="False" Margin="24,6,0,6">
+                        <TextBlock
+                            DockPanel.Dock="Left"
+                            Text="{x:Static spp:Strings.Settings_UI_CustomColor}"
+                            VerticalAlignment="Center" />
+                        <ColorPicker Color="{Binding Source={x:Static ms:UISettings.ThemeAccent}, Converter={StaticResource ColorStringToBrushConverter}, Path=Value, Mode=TwoWay}" DockPanel.Dock="Right" />
+                    </DockPanel>
+                </StackPanel>
+            </spp:OptionsDisplayItem.Content>
+        </spp:OptionsDisplayItem>
+
+        <spp:OptionsDisplayItem
+            Description="{x:Static spp:Strings.Settings_Language_RestartRequired}"
+            Header="{x:Static spp:Strings.Settings_Language}"
+            Navigates="False">
+            <spp:OptionsDisplayItem.Icon>
+                <ui:FAFontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xF2B7;" />
+            </spp:OptionsDisplayItem.Icon>
+            <spp:OptionsDisplayItem.ActionButton>
+                <ComboBox ItemsSource="{x:Static s:ResourceService.Languages}" SelectedItem="{Binding SelectLanguage, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <DataTemplate.DataType>
+                                <x:Type TypeName="generic:KeyValuePair" x:TypeArguments="x:String, x:String" />
+                            </DataTemplate.DataType>
+                            <TextBlock Text="{Binding Value, Mode=OneWay}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </spp:OptionsDisplayItem.ActionButton>
+        </spp:OptionsDisplayItem>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,38 @@
+<UserControl
+    x:Class="BD.WTTS.UI.Views.Pages.AboutPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:spp="https://steampp.net/ui"
+    d:DesignHeight="240"
+    d:DesignWidth="800"
+    x:CompileBindings="True"
+    x:DataType="spp:AboutPageViewModel"
+    mc:Ignorable="d">
+    <StackPanel Spacing="{StaticResource SettingsSpacing}">
+        <TextBlock
+            Margin="0,0,0,5"
+            Text="{x:Static spp:Strings.About}"
+            Theme="{StaticResource SubtitleTextBlockStyle}" />
+        <Border
+            Padding="18"
+            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource ControlCornerRadius}">
+            <StackPanel Spacing="12">
+                <TextBlock
+                    FontSize="14"
+                    Text="本软件由 SteamTools 二次开发，仅保留加速功能。"
+                    TextWrapping="Wrap" />
+                <Button
+                    HorizontalAlignment="Left"
+                    Command="{Binding OpenRepositoryCommand}"
+                    Content="SteamTools 官方仓库（GitHub）"
+                    Cursor="Hand"
+                    Theme="{StaticResource HyperlinkButton}" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>
