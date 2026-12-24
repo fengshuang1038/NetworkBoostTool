@@ -6,6 +6,14 @@
 		<DefineConstants>UNIT_TEST;$(DefineConstants)</DefineConstants>
 	</PropertyGroup>
 
+	<!-- CI 以静默级别运行 dotnet test，静默级别会吞掉失败用例的名称与断言详情，
+	     日志里只剩一句 "Failed: 1"，无法定位具体用例。这里把控制台日志器提升到
+	     normal 级别，使失败用例名与错误信息始终出现在 CI 日志中。
+	     调用方显式传入 logger 参数时仍以调用方为准。 -->
+	<PropertyGroup Condition="'$(VSTestLogger)' == ''">
+		<VSTestLogger>console%3Bverbosity=normal</VSTestLogger>
+	</PropertyGroup>
+
 	<ItemGroup>
 		<Compile Include="..\ImplicitUsings.UnitTest.cs">
 			<LinkBase>Properties</LinkBase>
