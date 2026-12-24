@@ -634,7 +634,8 @@ iOSInjectionProject/
 .idea
 /pkg
 !**/BD.WTTS.Client.Avalonia.App
-/ref/DirectoryPackages
+# ref/DirectoryPackages 是 git 子模块，必须以 gitlink 形式入库，
+# 若在此处忽略会导致 gitlink 丢失，CI checkout 后缺少 Directory.Packages.props 而构建失败。
 /tests/
 /.artifacts/*
 
