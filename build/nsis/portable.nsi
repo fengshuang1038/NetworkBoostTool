@@ -79,7 +79,7 @@ Section
   ExecShell "open" "$EXTRACT_DIR\${PRODUCT_EXE}"
   Pop $0
   ${If} $0 != ""
-    MessageBox MB_OK|MB_ICONWARNING "无法自动启动程序（$0）。请手动运行：$EXTRACT_DIR\${PRODUCT_EXE}"
+    MessageBox MB_OK|MB_ICONEXCLAMATION "无法自动启动程序（$0）。请手动运行：$EXTRACT_DIR\${PRODUCT_EXE}"
   ${EndIf}
 
   ; 程序已启动，直接结束安装器，不再显示完成页
