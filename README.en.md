@@ -20,16 +20,24 @@ English | [简体中文](./README.md)
 
 Each release provides the following platforms:
 
-| Platform | Architecture | Format |
-| --- | --- | --- |
-| Windows | x64 | zip |
-| Windows | ARM64 | zip |
-| Linux | x64 | tgz |
-| Linux | ARM64 | tgz |
+| Platform | Architecture | Archive | Installer | Portable |
+| --- | --- | --- | --- | --- |
+| Windows | x64 | zip | ✅ | ✅ |
+| Windows | ARM64 | zip | ✅ | ✅ |
+| Linux | x64 | tgz | — | — |
+| Linux | ARM64 | tgz | — | — |
 
 A `SHA256SUMS.txt` checksum file is included with each release.
 
-**Windows**
+**Windows installer (Setup)**
+
+Run `*_Setup.exe` and follow the wizard. It installs into the current user's profile (no administrator rights required), creates Start Menu and desktop shortcuts, registers itself under "Apps & features", and can be removed from the "Uninstall" entry in the Start Menu.
+
+**Windows portable build (Portable)**
+
+Double-click `*_Portable.exe` and it just runs: the application is extracted next to the executable and started (falling back to the user profile when that directory is not writable). It writes no registry entries and creates no shortcuts, so it can be carried on a USB drive.
+
+**Windows archive (zip)**
 
 Extract the archive and run `Network Boost Tool.exe`. On Windows ARM64 the main program runs under x64 emulation, which requires Windows 11.
 

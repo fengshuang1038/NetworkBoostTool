@@ -645,6 +645,8 @@ iOSInjectionProject/
 !/build/publish-native.ps1
 !/build/ci/
 !/build/macos/
+!/build/nsis/
+/build/nsis/generated-defines.nsh
 /build/macos/*
 !/build/macos/create-dmg.sh
 !/build/macos/installer-template.dmg

@@ -20,16 +20,24 @@
 
 各发行版提供以下平台：
 
-| 平台 | 架构 | 格式 |
-| --- | --- | --- |
-| Windows | x64 | zip |
-| Windows | ARM64 | zip |
-| Linux | x64 | tgz |
-| Linux | ARM64 | tgz |
+| 平台 | 架构 | 归档包 | 安装版 | 便携版 |
+| --- | --- | --- | --- | --- |
+| Windows | x64 | zip | ✅ | ✅ |
+| Windows | ARM64 | zip | ✅ | ✅ |
+| Linux | x64 | tgz | — | — |
+| Linux | ARM64 | tgz | — | — |
 
 发行版同时附带 `SHA256SUMS.txt` 校验文件。
 
-**Windows**
+**Windows 安装版（Setup）**
+
+双击 `*_Setup.exe` 按向导安装到当前用户目录（无需管理员权限），会自动创建开始菜单与桌面快捷方式，并登记到系统的「应用和功能」，可从开始菜单的「卸载」入口移除。
+
+**Windows 便携版（Portable）**
+
+双击 `*_Portable.exe` 即用：程序会自动解压到自身所在目录后启动（该目录不可写时改用用户目录），不写注册表、不创建快捷方式，可随 U 盘携带。
+
+**Windows 归档包（zip）**
 
 解压后运行 `Network Boost Tool.exe`。Windows ARM64 包的主程序以 x64 仿真方式运行，需要 Windows 11。
 
