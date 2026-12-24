@@ -643,6 +643,7 @@ iOSInjectionProject/
 !/build/
 /build/*
 !/build/publish-native.ps1
+!/build/ci/
 !/build/macos/
 /build/macos/*
 !/build/macos/create-dmg.sh

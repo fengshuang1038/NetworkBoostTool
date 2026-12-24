@@ -74,8 +74,7 @@ jobs:
           # --msix false  : MSIX 打包依赖 Windows SDK 的 makepri.exe，且需额外的包签名材料。
           # --package-format zip : Windows 侧输出 zip，便于用户直接解压。
           $format = if ($env:PUBLISH_RID -like 'win-*') { 'zip' } else { '7z' }
-          dotnet run --project $env:PUBLISH_PROJECT --configuration Release --no-launch-profile --
-            run --rids $env:PUBLISH_RID --aot false --msix false --package-format $format
+          dotnet run --project $env:PUBLISH_PROJECT --configuration Release --no-launch-profile -- run --rids $env:PUBLISH_RID --aot false --msix false --package-format $format
 
       - name: Stage release package
         working-directory: source
