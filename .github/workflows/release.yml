@@ -62,7 +62,7 @@ jobs:
           "version=$sdkVersion" >> $env:GITHUB_OUTPUT
 
       - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ steps.sdk.outputs.version }}
 
