@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build & Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ windows-latest, ubuntu-latest ]
+
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Read .NET SDK version
+        id: sdk
+        run: |
+          $sdkVersion = (Get-Content -LiteralPath global.json -Raw | ConvertFrom-Json).sdk.version
+          if ([string]::IsNullOrWhiteSpace($sdkVersion)) {
+            throw 'global.json must specify sdk.version.'
+          }
+          "version=$sdkVersion" >> $env:GITHUB_OUTPUT
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ steps.sdk.outputs.version }}
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y clang cmake zlib1g-dev
+
+      - name: Verify dotnet info
+        run: dotnet --info
+
+      - name: Build BD.WTTS.Client.AppHost
+        run: dotnet build -c Release src/BD.WTTS.Client.AppHost/BD.WTTS.Client.AppHost.csproj --nologo -v q -p:GeneratePackageOnBuild=false
+
+      - name: Build BD.WTTS.Client.Plugins.Accelerator.ReverseProxy
+        run: dotnet build -c Release src/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy.csproj --nologo -v q -p:GeneratePackageOnBuild=false
+
+      - name: Build BD.WTTS.Client.Avalonia.App
+        run: dotnet build -c Release src/BD.WTTS.Client.Avalonia.App/BD.WTTS.Client.Avalonia.App.csproj --nologo -v q -p:GeneratePackageOnBuild=false
+
+      - name: Run unit tests
+        run: dotnet test src/BD.WTTS.UnitTest/BD.WTTS.UnitTest.csproj -c Release -p:GeneratePackageOnBuild=false --nologo -v q
