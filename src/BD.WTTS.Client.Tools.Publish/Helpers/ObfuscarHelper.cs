@@ -4,18 +4,46 @@ static class ObfuscarHelper
 {
     const string configFileName = "Obfuscar.xml";
 
-    static void WriteConfig(string dirPath)
+    const string outputDirName = "Obfuscar";
+
+    /// <summary>
+    /// 定位待混淆的 AppHost 可执行文件。
+    /// <para>
+    /// 原实现硬编码为 "Steam++.exe"，是改名前遗留的错误假设：改名后 AppHost 项目的
+    /// AssemblyName 已变为 "Network Boost Tool"，实际产物是 "Network Boost Tool.exe"，
+    /// 沿用旧值会导致混淆阶段找不到文件。
+    /// </para>
+    /// </summary>
+    static string ResolveModulePath(string dirPath)
     {
+        var expected = Path.Combine(dirPath, $"{AssemblyInfo.APP_DIRECTORY_NAME}.exe");
+        if (File.Exists(expected))
+        {
+            return expected;
+        }
+        // 兜底：目录内唯一的可执行文件
+        var fallback = Directory.Exists(dirPath)
+            ? Directory.EnumerateFiles(dirPath, "*.exe").FirstOrDefault()
+            : null;
+        return fallback ?? expected;
+    }
+
+    static void WriteConfig(string dirPath, string modulePath)
+    {
+        // Obfuscar 3.x 起不再支持 $(...) 形式的变量替换，Module 的文件路径必须是绝对路径，
+        // 因此这里的路径全部改为在运行时拼装的绝对路径。
+        var outPath = Path.GetFullPath(Path.Combine(dirPath, outputDirName));
+        var keyFile = Path.GetFullPath(Path.Combine(ProjectUtils.ProjPath, "WattToolkit.snk"));
         var xml =
 $"""
 <?xml version='1.0'?>
 <Obfuscator>
   <!-- 输入的工作路径，采用如约定的 Windows 下的路径表示法，如以下表示当前工作路径 -->
   <!-- 推荐使用当前工作路径，因为 DLL 的混淆过程，需要找到 DLL 的所有依赖。刚好当前工作路径下，基本都能满足条件 -->
-  <Var name="InPath" value="." />
-  <!-- 混淆之后的输出路径，如下面代码，设置为当前工作路径下的 Obfuscar 文件夹 -->
-  <!-- 混淆完成之后的新 DLL 将会存放在此文件夹里 -->
-  <Var name="OutPath" value=".\Obfuscar" />
+  <!-- Obfuscar 3.x 不支持 $(...) 变量替换，以下路径均为绝对路径 -->
+  <Var name="InPath" value="{Path.GetFullPath(dirPath)}" />
+  <!-- 混淆之后的输出路径 -->
+  <Var name="OutPath" value="{outPath}" />
   <!-- 以下的都是细节的配置，配置如何进行混淆 -->
 
   <!-- 使用 KeepPublicApi 配置是否保持公开的 API 不进行混淆签名，如公开的类型公开的方法等等，就不进行混淆签名了 -->
@@ -31,7 +59,7 @@ $"""
   <!-- 设置 UseUnicodeNames 为 true 表示使用不可见的 Unicode 字符代替原有的命名，通过此配置，可以让反编译看到的类和命名空间和成员等内容都是不可见的字符 -->
   <Var name="UseUnicodeNames" value="false" />
   <Var name="UseKoreanNames" value="true" />
-  <!-- 是否复用命名，设置为 true 的时候，将会复用命名，如在不同的类型里面，对字段进行混淆，那么不同的类型的字段可以是重名的 -->
+  <!-- 是否复用命名，设置为 true 的时候，将会复用命名，如在不同的类型里面，对字段进行混淆，那么不同类型的字段可以是重名的 -->
   <!-- 设置为 false 的时候，全局将不会有重复的命名 -->
   <Var name="ReuseNames" value="true" />
   <!-- 配置是否需要重命名字段，默认配置了 HidePrivateApi 为 true 将都会打开重命名字段，因此这个配置的存在只是用来配置为 false 表示不要重命名字段 -->
@@ -40,11 +68,10 @@ $"""
   <Var name="RegenerateDebugInfo" value="false" />
   <Var name="OptimizeMethods" value="true" />
   <Var name="SuppressIldasm" value="true" />
-  <Var name="KeyFile" value="{Path.Combine(ProjectUtils.ProjPath, "WattToolkit.snk")}" />
-  <!-- 需要进行混淆的程序集，可以传入很多个，如传入一排排 -->
-  <!-- <Module file="$(InPath)\Lib1.dll" /> -->
-  <!-- <Module file="$(InPath)\Lib2.dll" /> -->
-  <Module file="$(InPath)\Steam++.exe" />
+  <!-- AppHost 使用 WattToolkit.snk 强名称签名，混淆后需要用同一密钥重新签名 -->
+  <Var name="KeyFile" value="{keyFile}" />
+  <!-- 需要进行混淆的程序集 -->
+  <Module file="{Path.GetFullPath(modulePath)}" />
 </Obfuscator>
 """;
 
@@ -53,7 +80,8 @@ $"""
 
     public static void Start(string dirPath)
     {
-        WriteConfig(dirPath);
+        var modulePath = ResolveModulePath(dirPath);
+        WriteConfig(dirPath, modulePath);
 
         var cliHome = Environment.GetEnvironmentVariable("DOTNET_CLI_HOME");
         if (string.IsNullOrEmpty(cliHome))
@@ -71,8 +99,12 @@ $"""
         };
         ProcessHelper.StartAndWaitForExit(psi);
 
-        var oldFilePath = Path.Combine(dirPath, "Steam++.exe");
-        var newFilePath = Path.Combine(dirPath, "Obfuscar", "Steam++.exe");
+        var oldFilePath = modulePath;
+        var newFilePath = Path.Combine(dirPath, outputDirName, Path.GetFileName(modulePath));
+        if (!File.Exists(newFilePath))
+        {
+            throw new FileNotFoundException($"混淆后的文件不存在：{newFilePath}");
+        }
         File.Delete(oldFilePath);
         File.Move(newFilePath, oldFilePath);
     }

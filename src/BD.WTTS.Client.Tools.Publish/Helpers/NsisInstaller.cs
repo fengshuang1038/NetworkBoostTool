@@ -29,7 +29,7 @@ sealed class NsisInstaller
             .Replace("${{ Steam++_Company }}", AssemblyInfo.Company)
             .Replace("${{ Steam++_Copyright }}", AssemblyInfo.Copyright)
             .Replace("${{ Steam++_ProductName }}", AssemblyInfo.Trademark)
-            .Replace("${{ Steam++_ExeName }}", "Steam++.exe")
+            .Replace("${{ Steam++_ExeName }}", $"{AssemblyInfo.APP_DIRECTORY_NAME}.exe")
             .Replace("${{ Steam++_Version }}", version)
             .Replace("${{ Steam++_OutPutFileName }}", Path.GetFileName(output))
             .Replace("${{ Steam++_AppFileDir }}", appFiles)

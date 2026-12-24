@@ -9,7 +9,8 @@ partial class Startup // RunSelfProcess
         {
             Arguments = arguments,
 #if LINUX
-            FileName = Path.Combine(AppContext.BaseDirectory, "Steam++.sh"),
+            // 改名遗留：原为 "Steam++.sh"，脚本已更名为 "<产品名>.sh"
+            FileName = Path.Combine(AppContext.BaseDirectory, $"{AssemblyInfo.APP_DIRECTORY_NAME}.sh"),
             UseShellExecute = true,
 #else
             FileName = Environment.ProcessPath!,

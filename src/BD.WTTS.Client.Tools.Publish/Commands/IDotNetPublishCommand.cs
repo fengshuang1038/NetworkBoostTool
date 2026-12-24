@@ -16,7 +16,8 @@ interface IDotNetPublishCommand : ICommand
 {
     const string commandName = "run";
 
-    const string EntryPointAssemblyName = "Steam++";
+    // 改名遗留：原为 "Steam++"，改名后发行包名应体现产品名 "Network Boost Tool"
+    const string EntryPointAssemblyName = "Network Boost Tool";
 
     const string ReleaseTimestampFormat = "yyMMdd_HHmmssfffffff";
     static readonly string releaseTimestamp = DateTimeOffset.Now.ToString(ReleaseTimestampFormat, CultureInfo.InvariantCulture);
@@ -49,11 +50,16 @@ interface IDotNetPublishCommand : ICommand
         var sha384 = CommandCompat.GetOption<bool>("--sha384", () => true, "Calculate file hash value");
         var stm_upload = CommandCompat.GetOption<bool>("--stm-upload", "Create a Steam upload ZIP for Windows or Linux Native AOT");
         var aot = CommandCompat.GetOption<bool>("--aot", () => true, "Build Native AOT packages alongside JIT packages");
+        // MSIX 打包依赖 Windows SDK 的 makepri.exe，默认按本机是否安装 Windows SDK 自动决定，
+        // 避免在未安装 SDK 的构建机（如 Linux/精简 Windows 环境）上直接中断整个发布流程。
+        var msix = CommandCompat.GetOption<bool>("--msix", () => MSIXHelper.MakePri.IsAvailable, "Generate MSIX bundle (requires Windows SDK makepri.exe)");
+        // Windows 发行包格式：7z（上游默认，体积更小）或 zip（通用解压）。Linux 固定使用 tgz。
+        var packageFormat = CommandCompat.GetOption<string>("--package-format", () => "7z", "Windows package format: 7z or zip");
         var command = new Command(commandName, "DotNet publish app")
         {
-           debug, rids, force_sign, sha256, sha384, stm_upload, hsm_sign, aot,
+           debug, rids, force_sign, sha256, sha384, stm_upload, hsm_sign, aot, msix, packageFormat,
         };
-        command.SetHandler(Handler, debug, rids, force_sign, sha256, sha384, stm_upload, hsm_sign, aot);
+        command.SetHandler(Handler, debug, rids, force_sign, sha256, sha384, stm_upload, hsm_sign, aot, msix, packageFormat);
         return command;
     }
 
@@ -75,7 +81,7 @@ interface IDotNetPublishCommand : ICommand
     }
 
 
-    internal static void Handler(bool debug, string[] rids, bool force_sign, bool sha256, bool sha384, bool stm_upload, bool hsm_sign, bool aot)
+    internal static void Handler(bool debug, string[] rids, bool force_sign, bool sha256, bool sha384, bool stm_upload, bool hsm_sign, bool aot, bool msix, string packageFormat)
     {
         if (ProjectUtils.ProjPath.Contains("actions-runner"))
         {
@@ -218,7 +224,7 @@ interface IDotNetPublishCommand : ICommand
                             .Where(static path => Path.GetExtension(path) is ".sh" or ".desktop"))
                             File.SetUnixFileMode(script, File.GetUnixFileMode(script) | executable);
                     }
-                    File.Move(Path.Combine(destinationScripts, "Steam++.sh"), Path.Combine(rootPublishDir, "Steam++.sh"));
+                    File.Move(Path.Combine(destinationScripts, $"{AssemblyInfo.APP_DIRECTORY_NAME}.sh"), Path.Combine(rootPublishDir, $"{AssemblyInfo.APP_DIRECTORY_NAME}.sh"));
                 }
 
                 SetConsoleColor(ConsoleColor.White, ConsoleColor.DarkGreen);
@@ -415,68 +421,71 @@ $"""
                         }
                     }
 
-                    SetConsoleColor(ConsoleColor.White, ConsoleColor.DarkMagenta);
-                    Console.WriteLine(ToolStrings.Get("GeneratingMsix"));
-                    ResetConsoleColor();
-
-                    void PublishMSIX(AppPublishInfo appPublish, AppPublishFileInfo msixInfo, string rootPublishDir,
-                        Architecture architecture, out string msixFilePath)
+                    if (msix)
                     {
-                        // 生成清单文件
-                        MSIXHelper.MakeAppx.GenerateAppxManifestXml(rootPublishDir, AppVersion4, architecture);
+                        SetConsoleColor(ConsoleColor.White, ConsoleColor.DarkMagenta);
+                        Console.WriteLine(ToolStrings.Get("GeneratingMsix"));
+                        ResetConsoleColor();
 
-                        // 打包资源 images
-                        MSIXHelper.MakePri.Start(rootPublishDir);
-
-                        var msixDir = $"{rootPublishDir}_MSIX";
-                        IOPath.DirCreateByNotExists(msixDir);
-                        msixFilePath = Path.Combine(msixDir, GetPublishFileName(debug, rid, ".msix"));
-
-                        // 生成 msix 包
-                        MSIXHelper.MakeAppx.Start(msixFilePath, rootPublishDir, AppVersion4, architecture);
-                        Thread.Sleep(TimeSpan.FromSeconds(1.15d));
-
-                        // 签名 msix 包
-                        // msix 签名证书名必须与包名一致
-                        MSIXHelper.SignTool.Start(force_sign, $"\"{msixFilePath}\"", MSIXHelper.SignTool.pfxFilePath_MSStore_CodeSigning);
-
-                        var msixBundleFilePath = $"{rootPublishDir}.msixbundle";
-                        MSIXHelper.MakeAppx.StartBundle(msixBundleFilePath, msixDir, AppVersion4);
-                        Thread.Sleep(TimeSpan.FromSeconds(1.15d));
-
-                        // 签名 msix 包
-                        // msix 签名证书名必须与包名一致
-                        MSIXHelper.SignTool.Start(force_sign, $"\"{msixBundleFilePath}\"", MSIXHelper.SignTool.pfxFilePath_MSStore_CodeSigning);
-
-                        using var msixFileStream = File.OpenRead(msixBundleFilePath);
-
-                        msixInfo.FilePath = msixBundleFilePath;
-                        msixInfo.Length = msixFileStream.Length;
-                        msixInfo.SignatureSHA384 = Hashs.String.SHA384(msixFileStream);
-                        appPublish.SingleFile.Add(CloudFileType.MsixBundle, msixInfo);
-                    }
-
-                    var msixInfo = new AppPublishFileInfo
-                    {
-                        FileEx = ".msixbundle",
-                    };
-                    AppPublishFileInfo msixInfo_Aot = null!;
-                    PublishMSIX(appPublish, msixInfo, rootPublishDir, mainArchitecture, out var msixFilePath);
-                    if (aot && rootPublishDir_Aot != null && appPublish_Aot != null)
-                    {
-                        msixInfo_Aot = new AppPublishFileInfo
+                        void PublishMSIX(AppPublishInfo appPublish, AppPublishFileInfo msixInfo, string rootPublishDir,
+                            Architecture architecture, out string msixFilePath)
                         {
-                            FileEx = msixInfo.FileEx,
-                        };
-                        PublishMSIX(appPublish_Aot, msixInfo_Aot, rootPublishDir_Aot, info.Architecture, out _);
-                    }
+                            // 生成清单文件
+                            MSIXHelper.MakeAppx.GenerateAppxManifestXml(rootPublishDir, AppVersion4, architecture);
 
-                    SetConsoleColor(ConsoleColor.White, ConsoleColor.DarkGreen);
-                    Console.Write(ToolStrings.Get("GeneratedMsixSize"));
-                    Console.Write(IOPath.GetDisplayFileSizeString(msixInfo.Length));
-                    Console.Write(ToolStrings.Get("PathSuffix"));
-                    Console.WriteLine(msixFilePath);
-                    ResetConsoleColor();
+                            // 打包资源 images
+                            MSIXHelper.MakePri.Start(rootPublishDir);
+
+                            var msixDir = $"{rootPublishDir}_MSIX";
+                            IOPath.DirCreateByNotExists(msixDir);
+                            msixFilePath = Path.Combine(msixDir, GetPublishFileName(debug, rid, ".msix"));
+
+                            // 生成 msix 包
+                            MSIXHelper.MakeAppx.Start(msixFilePath, rootPublishDir, AppVersion4, architecture);
+                            Thread.Sleep(TimeSpan.FromSeconds(1.15d));
+
+                            // 签名 msix 包
+                            // msix 签名证书名必须与包名一致
+                            MSIXHelper.SignTool.Start(force_sign, $"\"{msixFilePath}\"", MSIXHelper.SignTool.pfxFilePath_MSStore_CodeSigning);
+
+                            var msixBundleFilePath = $"{rootPublishDir}.msixbundle";
+                            MSIXHelper.MakeAppx.StartBundle(msixBundleFilePath, msixDir, AppVersion4);
+                            Thread.Sleep(TimeSpan.FromSeconds(1.15d));
+
+                            // 签名 msix 包
+                            // msix 签名证书名必须与包名一致
+                            MSIXHelper.SignTool.Start(force_sign, $"\"{msixBundleFilePath}\"", MSIXHelper.SignTool.pfxFilePath_MSStore_CodeSigning);
+
+                            using var msixFileStream = File.OpenRead(msixBundleFilePath);
+
+                            msixInfo.FilePath = msixBundleFilePath;
+                            msixInfo.Length = msixFileStream.Length;
+                            msixInfo.SignatureSHA384 = Hashs.String.SHA384(msixFileStream);
+                            appPublish.SingleFile.Add(CloudFileType.MsixBundle, msixInfo);
+                        }
+
+                        var msixInfo = new AppPublishFileInfo
+                        {
+                            FileEx = ".msixbundle",
+                        };
+                        AppPublishFileInfo msixInfo_Aot = null!;
+                        PublishMSIX(appPublish, msixInfo, rootPublishDir, mainArchitecture, out var msixFilePath);
+                        if (aot && rootPublishDir_Aot != null && appPublish_Aot != null)
+                        {
+                            msixInfo_Aot = new AppPublishFileInfo
+                            {
+                                FileEx = msixInfo.FileEx,
+                            };
+                            PublishMSIX(appPublish_Aot, msixInfo_Aot, rootPublishDir_Aot, info.Architecture, out _);
+                        }
+
+                        SetConsoleColor(ConsoleColor.White, ConsoleColor.DarkGreen);
+                        Console.Write(ToolStrings.Get("GeneratedMsixSize"));
+                        Console.Write(IOPath.GetDisplayFileSizeString(msixInfo.Length));
+                        Console.Write(ToolStrings.Get("PathSuffix"));
+                        Console.WriteLine(msixFilePath);
+                        ResetConsoleColor();
+                    }
                 }
 
                 SetConsoleColor(ConsoleColor.White, ConsoleColor.DarkMagenta);
@@ -495,11 +504,26 @@ $"""
                     case Platform.UWP:
                     case Platform.WinUI:
                         {
-                            ICompressedPackageCommand.CreateSevenZipPack(packPath = GetPackPathWithTryDelete(FileEx._7Z), appPublish.Files);
+                            // Windows 发行包可选 7z（体积更小）或 zip（通用解压）
+                            if (packageFormat.Equals("zip", StringComparison.OrdinalIgnoreCase))
+                            {
+                                ICompressedPackageCommand.CreateZipPack(packPath = GetPackPathWithTryDelete(".zip"), appPublish.Files);
+                            }
+                            else
+                            {
+                                ICompressedPackageCommand.CreateSevenZipPack(packPath = GetPackPathWithTryDelete(FileEx._7Z), appPublish.Files);
+                            }
                             if (appPublish_Aot != null)
                             {
-                                ICompressedPackageCommand.CreateSevenZipPack(packPath = GetPackPathWithTryDelete(FileEx._7Z, aot: true),
-                                    appPublish_Aot.Files, nativeX64: rid == "win-x64");
+                                if (packageFormat.Equals("zip", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    ICompressedPackageCommand.CreateZipPack(packPath = GetPackPathWithTryDelete(".zip", aot: true), appPublish_Aot.Files);
+                                }
+                                else
+                                {
+                                    ICompressedPackageCommand.CreateSevenZipPack(packPath = GetPackPathWithTryDelete(FileEx._7Z, aot: true),
+                                        appPublish_Aot.Files, nativeX64: rid == "win-x64");
+                                }
                             }
                             break;
                         }
@@ -621,7 +645,7 @@ $"""
         try
         {
             var payload = Directory.CreateDirectory(Path.Combine(work, "payload")).FullName;
-            var app = Path.Combine(payload, "Steam++.app");
+            var app = Path.Combine(payload, $"{AssemblyInfo.APP_DIRECTORY_NAME}.app");
             var managedDirectory = Path.Combine(app, "Contents", "MonoBundle");
             var modules = Path.Combine(managedDirectory, "modules");
             arg.PublishDir = Path.Combine(work, "publish");
@@ -649,7 +673,7 @@ $"""
             var accelerator = Path.Combine(modules, "Accelerator");
             foreach (var library in Directory.EnumerateFiles(accelerator, "*.dylib", SearchOption.AllDirectories))
                 NativeAotPublisher.Run("codesign", work, "--force", "--sign", "-", library);
-            NativeAotPublisher.Run("codesign", work, "--force", "--sign", "-", Path.Combine(accelerator, "Steam++.Accelerator"));
+            NativeAotPublisher.Run("codesign", work, "--force", "--sign", "-", Path.Combine(accelerator, $"{AssemblyInfo.APP_DIRECTORY_NAME}.Accelerator"));
             NativeAotPublisher.Run("codesign", work, "--force", "--sign", "-", "--preserve-metadata=entitlements", app);
 
             var packaging = Path.Combine(ProjectUtils.ProjPath, "build", "macos");
@@ -1008,7 +1032,8 @@ publish -c {0} -p:OutputType={1} -p:PublishDir=bin\{0}\Publish\win-any -p:Publis
 
     static void PublishAppHost(string publishDir, Platform platform, bool debug, bool forceX64)
     {
-        const string appconfigFileName = "Steam++.exe.config";
+        // 改名遗留：原为 "Steam++.exe.config"，AppHost 改名后实际产物是 "Network Boost Tool.exe.config"
+        const string appconfigFileName = $"{AssemblyInfo.APP_DIRECTORY_NAME}.exe.config";
 
         var rootPublishDir = Path.Combine(publishDir, "..");
         //var cacheFilePath = Path.Combine(ProjectUtils.ProjPath,
@@ -1056,7 +1081,7 @@ publish -c {0} -p:OutputType={1} -p:PublishDir=bin\{0}\Publish\win-any -p:Publis
             var appHostPublishDir = Path.Combine(projRootPath, "bin", configuration, "Publish", "win-any");
             var apphostfilenames = new[]
             {
-               "Steam++.exe",
+               $"{AssemblyInfo.APP_DIRECTORY_NAME}.exe",
                appconfigFileName,
             };
 

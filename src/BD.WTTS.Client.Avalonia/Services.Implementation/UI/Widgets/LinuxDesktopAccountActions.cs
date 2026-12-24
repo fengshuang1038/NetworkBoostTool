@@ -12,7 +12,8 @@ internal static class LinuxDesktopAccountActions
     const string PackagedDesktopFile = "Steam++.desktop";
     const string ActionPrefix = "WattToolkitSteamAccount-";
     const string ActionGroupPrefix = "[Desktop Action ";
-    const string LauncherName = "Steam++";
+    // 改名遗留：原为 "Steam++"，发行包内的启动脚本/可执行文件已更名为 "<产品名>.sh" / "<产品名>"
+    const string LauncherName = AssemblyInfo.APP_DIRECTORY_NAME;
     static readonly string[] launcherFiles = [PortableDesktopFile, PackagedDesktopFile];
     static readonly object sync = new();
 

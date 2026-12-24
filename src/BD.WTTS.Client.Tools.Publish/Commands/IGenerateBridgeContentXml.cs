@@ -56,7 +56,8 @@ interface IGenerateBridgeContentXml : ICommand
             foreach (var item in appPublish.Files)
             {
                 var fileName = Path.GetFileName(item.FilePath);
-                if (fileName == "Steam++.exe" || fileName == "Steam++.exe.config")
+                // 改名遗留：原为 "Steam++.exe"，AppHost 改名后实际产物为 "<产品名>.exe"
+                if (fileName == $"{AssemblyInfo.APP_DIRECTORY_NAME}.exe" || fileName == $"{AssemblyInfo.APP_DIRECTORY_NAME}.exe.config")
                     continue;
 
                 var include = Path.GetRelativePath(bridgeProjectDirPath, item.FilePath);
@@ -67,7 +68,7 @@ $"""
 """);
                 stream.Write(
 $"""
-      <Link>Steam++\{item.RelativePath.TrimStart('\\')}</Link>
+      <Link>{AssemblyInfo.APP_DIRECTORY_NAME}\{item.RelativePath.TrimStart('\\')}</Link>
 
 """);
                 stream.Write(

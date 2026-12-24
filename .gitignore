@@ -656,3 +656,11 @@ iOSInjectionProject/
 /build/native-dtls/*
 !/build/native-dtls/build-linux.sh
 !/build/native-dtls/build-macos-x64.sh
+
+# 发行包裁剪脚本需要入库（构建脚本按此路径引用）
+!/build/packaging/
+!/build/packaging/**
+
+# Linux 发行包脚本（启动脚本、桌面项、安装脚本）需要入库
+!/build/linux/
+!/build/linux/**

@@ -18,9 +18,12 @@ interface Constants
 
     static string ProjectPath_AppHost => Path.Combine(ProjectUtils.ProjPath, "src", ProjectDir_AppHost);
 
-    const string runtimeconfigjsonfilename = "Steam++.runtimeconfig.json";
-    const string depsjsonfilename = "Steam++.deps.json";
-    const string exefileName = "Steam++.exe";
+    // 改名遗留：原先硬编码为 "Steam++.*"，但主程序集已更名为 "Network Boost Tool"，
+    // 实际发布产物是 "Network Boost Tool.runtimeconfig.json" / ".deps.json" / ".exe"，
+    // 沿用旧值会导致 json 处理、启动测试等步骤静默找不到文件。
+    const string runtimeconfigjsonfilename = $"{AssemblyInfo.APP_DIRECTORY_NAME}.runtimeconfig.json";
+    const string depsjsonfilename = $"{AssemblyInfo.APP_DIRECTORY_NAME}.deps.json";
+    const string exefileName = $"{AssemblyInfo.APP_DIRECTORY_NAME}.exe";
 
     static readonly string[] all_rids = new[] {
         "win-x64", "win-x86", "win-arm64",

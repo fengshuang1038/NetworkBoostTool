@@ -36,8 +36,10 @@ static unsafe partial class Program
     const string dotnet_runtime = "Microsoft.NETCore.App";
     const string aspnetcore_runtime = "Microsoft.AspNetCore.App";
 
-    const string dotnet_dll_name = "Steam++";
-    const string dotnet_type = "BD.WTTS.Program, Steam++";
+    // 改名遗留：原为 "Steam++"，改名后主程序集已是 "Network Boost Tool"，
+    // 沿用旧值会导致 hostfxr 找不到 assemblies/ 下的程序集，启动直接失败。
+    const string dotnet_dll_name = APP_DIRECTORY_NAME;
+    const string dotnet_type = $"BD.WTTS.Program, {APP_DIRECTORY_NAME}";
     const string dotnet_type_method = "CustomEntryPoint";
 
     //    /// <summary>

@@ -1,0 +1,70 @@
+# Network Boost Tool —— 发布包裁剪清单
+#
+# 每一项均经过三重验证：
+#   1) 源码零引用
+#   2) MetadataLoadContext 引用闭包检查（无新增断裂）
+#   3) 反代子进程 + 主程序真实启动无加载错误
+#
+# 格式：每行一个文件名，空行与 # 开头的行会被忽略。
+# 注意：ASP.NET Core 共享框架中仍被 YARP 管线间接使用的程序集不可删除。
+
+# --- 调试/诊断专用，发布版不需要 ---
+zxing.dll                                # 二维码扫码；登录界面已移除，改用 Net.Codecrete.QrCodeGenerator
+Microsoft.DiaSymReader.Native.amd64.dll # 仅供调试器读取 PDB 符号
+clrgc.dll                                 # ReadyToRun 展开器；本项目已关闭 ReadyToRun
+clrgcexp.dll                              # ReadyToRun 展开器；本项目已关闭 ReadyToRun
+Microsoft.VisualBasic.Core.dll           # VB 运行时；本项目为纯 C#
+Microsoft.VisualBasic.dll                # VB 运行时；本项目为纯 C#
+System.Formats.Tar.dll                   # 未使用
+Microsoft.VisualStudio.Threading.dll      # 测试辅助库；仅被单元测试工程使用
+System.Threading.Tasks.Dataflow.dll       # 数据流管道；加速链路未使用
+System.Linq.AsyncEnumerable.dll           # 异步流扩展；加速链路未使用
+Nito.Comparers.Linq.dll                   # 集合比较扩展；仅 FluentAvalonia 内部可选使用
+Avalonia.DesignerSupport.dll              # Avalonia 设计时支持（XAML 预览器）；运行时不需要
+
+# --- ASP.NET Core：YARP 反向代理不需要的 MVC / Blazor / SignalR / Identity / Razor ---
+# 保留：Microsoft.AspNetCore.Mvc.Core.dll、Microsoft.AspNetCore.Mvc.Abstractions.dll
+#      （反代子程序集的编译期元数据仍记录了这两个引用，删除会导致引用闭包断裂）
+Microsoft.AspNetCore.Components.Endpoints.dll
+Microsoft.AspNetCore.Components.Server.dll
+Microsoft.AspNetCore.Components.dll
+Microsoft.AspNetCore.Components.Web.dll
+Microsoft.AspNetCore.Components.Forms.dll
+Microsoft.AspNetCore.Components.Authorization.dll
+Microsoft.AspNetCore.Mvc.ViewFeatures.dll
+Microsoft.AspNetCore.Mvc.RazorPages.dll
+Microsoft.AspNetCore.Mvc.TagHelpers.dll
+Microsoft.AspNetCore.Mvc.Razor.dll
+Microsoft.AspNetCore.Mvc.ApiExplorer.dll
+Microsoft.AspNetCore.Mvc.DataAnnotations.dll
+Microsoft.AspNetCore.Mvc.Cors.dll
+Microsoft.AspNetCore.Mvc.Localization.dll
+Microsoft.AspNetCore.Mvc.Formatters.Xml.dll
+Microsoft.AspNetCore.Mvc.Formatters.Json.dll
+Microsoft.AspNetCore.Mvc.dll
+Microsoft.AspNetCore.SignalR.Core.dll
+Microsoft.AspNetCore.SignalR.Common.dll
+Microsoft.AspNetCore.SignalR.Protocols.Json.dll
+Microsoft.AspNetCore.SignalR.dll
+Microsoft.AspNetCore.Identity.dll
+Microsoft.Extensions.Identity.Core.dll
+Microsoft.Extensions.Identity.Stores.dll
+Microsoft.AspNetCore.Antiforgery.dll
+Microsoft.AspNetCore.Razor.Runtime.dll
+Microsoft.AspNetCore.Razor.dll
+Microsoft.AspNetCore.Rewrite.dll
+Microsoft.AspNetCore.HttpLogging.dll
+Microsoft.AspNetCore.ResponseCaching.dll
+Microsoft.AspNetCore.Session.dll
+Microsoft.AspNetCore.ResponseCompression.dll
+Microsoft.AspNetCore.CookiePolicy.dll
+Microsoft.AspNetCore.Diagnostics.HealthChecks.dll
+Microsoft.AspNetCore.RequestDecompression.dll
+Microsoft.AspNetCore.HttpsPolicy.dll
+Microsoft.AspNetCore.Localization.Routing.dll
+Microsoft.Extensions.FileProviders.Embedded.dll
+Microsoft.Extensions.Configuration.Xml.dll
+Microsoft.Extensions.Configuration.Ini.dll
+Microsoft.Extensions.Configuration.KeyPerFile.dll
+Microsoft.Extensions.Options.DataAnnotations.dll
+Microsoft.Extensions.Logging.TraceSource.dll
