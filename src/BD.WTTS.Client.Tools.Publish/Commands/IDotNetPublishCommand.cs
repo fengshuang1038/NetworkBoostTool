@@ -130,7 +130,7 @@ interface IDotNetPublishCommand : ICommand
                         isCopyRuntime = true;
                         break;
                     case Platform.Linux:
-                        isCopyRuntime = true;
+                        // Linux 采用 self-contained 发布，运行时已随包提供，无需再拷贝
                         break;
                 }
 
@@ -887,18 +887,21 @@ $"""
                     case DeviceIdiom.Desktop:
                         arg.Framework = $"net{Environment.Version.Major}.{Environment.Version.Minor}";
                         arg.RuntimeIdentifier = $"linux-{ArchToString(architecture)}";
-                        arg.UseAppHost = false;
+                        // self-contained 发布必须生成 apphost 可执行文件
+                        arg.UseAppHost = true;
                         arg.SingleFile = false;
                         arg.ReadyToRun = false;
                         arg.Trimmed = false;
-                        arg.SelfContained = false;
+                        // Linux 发行包需自带目标平台的 .NET 运行时；
+                        // framework-dependent 产物无法从 Windows 主机拷贝 Linux 运行时，
+                        // 因此这里使用 self-contained 发布，无需再执行运行时拷贝。
+                        arg.SelfContained = true;
                         arg.Architecture = architecture;
                         // https://learn.microsoft.com/zh-cn/dotnet/core/tools/dotnet-run
                         // https://download.visualstudio.microsoft.com/download/pr/c1e2729e-ab96-4929-911d-bf0f24f06f47/1b2f39cbc4eb530e39cfe6f54ce78e45/aspnetcore-runtime-7.0.7-linux-x64.tar.gz
                         // dotnet "Steam++.dll" -clt devtools
                         //arg.UseAppHost = true;
                         //arg.SingleFile = true;
-                        //arg.SelfContained = true;
                         break;
                     default:
                         throw new ArgumentOutOfRangeException(nameof(deviceIdiom), deviceIdiom, null);
@@ -1327,14 +1330,37 @@ publish -c {0} -p:OutputType={1} -p:PublishDir=bin\{0}\Publish\win-any -p:Publis
 
                 var publishDir = Path.Combine(projRootPath, arg.PublishDir);
 
-                // Single-file embeds this file; retain the generated declaration for shared-runtime packaging.
-                if (arg.SelfContained == false)
-                {
-                    var runtimeConfigName = $"Steam++.{pluginName}.runtimeconfig.json";
-                    var runtimeConfigPath = Path.Combine(projRootPath, "bin", arg.Configuration,
-                        arg.Framework, arg.RuntimeIdentifier, runtimeConfigName);
-                    File.Copy(runtimeConfigPath, Path.Combine(destinationDir, runtimeConfigName), true);
-                }
+// Single-file embeds this file; retain the generated declaration for shared-runtime packaging.
+                    if (arg.SelfContained == false)
+                    {
+                        // runtimeconfig 文件名随反代项目的 AssemblyName 而变
+                        // （Network Boost Tool.Accelerator.runtimeconfig.json）。
+                        var runtimeConfigName = $"{AssemblyInfo.APP_DIRECTORY_NAME}.{pluginName}.runtimeconfig.json";
+                        // 优先从本次 publish 输出目录取（目录名含版本与时间戳，逐平台不同）；
+                        // 回退到 bin/<配置>/<TFM>/<RID>/ 下的常规发布目录。
+                        var runtimeConfigPath = Path.Combine(publishDir, runtimeConfigName);
+                        if (!File.Exists(runtimeConfigPath))
+                        {
+                            runtimeConfigPath = Path.Combine(projRootPath, "bin", arg.Configuration,
+                                arg.Framework, arg.RuntimeIdentifier, runtimeConfigName);
+                        }
+                        if (!File.Exists(runtimeConfigPath))
+                        {
+                            // 兜底：在常规发布目录中按 *.Accelerator.runtimeconfig.json 匹配
+                            var fallbackDir = Path.Combine(projRootPath, "bin", arg.Configuration,
+                                arg.Framework, arg.RuntimeIdentifier);
+                            if (Directory.Exists(fallbackDir))
+                            {
+                                runtimeConfigPath = Directory.EnumerateFiles(fallbackDir, "*.runtimeconfig.json")
+                                    .FirstOrDefault(f => f.Contains(pluginName, StringComparison.OrdinalIgnoreCase))
+                                    ?? runtimeConfigPath;
+                            }
+                        }
+                        if (File.Exists(runtimeConfigPath))
+                        {
+                            File.Copy(runtimeConfigPath, Path.Combine(destinationDir, Path.GetFileName(runtimeConfigPath)), true);
+                        }
+                    }
 
                 var aspnetcorev2_inprocess = Path.Combine(publishDir, "aspnetcorev2_inprocess.dll");
                 IOPath.FileTryDelete(aspnetcorev2_inprocess);
@@ -1351,8 +1377,27 @@ publish -c {0} -p:OutputType={1} -p:PublishDir=bin\{0}\Publish\win-any -p:Publis
                 }
                 else
                 {
-                    var startName = $"Steam++.{pluginName}";
-                    File.Copy(Path.Combine(publishDir, startName), Path.Combine(destinationDir, startName));
+                    // Linux：单文件发布的可执行文件名取自反代项目的 AssemblyName
+                    // （Network Boost Tool.Accelerator），Linux 下无扩展名。
+                    // 原实现硬编码 "Steam++.{pluginName}"，是改名前遗留的错误假设。
+                    var startName = $"{AssemblyInfo.APP_DIRECTORY_NAME}.{pluginName}";
+                    var srcExe = Path.Combine(publishDir, startName);
+                    if (!File.Exists(srcExe))
+                    {
+                        // 回退：取 publish 目录中唯一不带扩展名的可执行文件
+                        srcExe = Directory.EnumerateFiles(publishDir)
+                            .FirstOrDefault(f => !Path.HasExtension(f) && !f.EndsWith(".so", StringComparison.OrdinalIgnoreCase))
+                            ?? srcExe;
+                    }
+                    if (File.Exists(srcExe))
+                    {
+                        File.Copy(srcExe, Path.Combine(destinationDir, Path.GetFileName(srcExe)), true);
+                    }
+                    else
+                    {
+                        throw new FileNotFoundException(
+                            $"未找到反代子进程可执行文件（publishDir={publishDir}）", srcExe);
+                    }
                 }
             }
         }
