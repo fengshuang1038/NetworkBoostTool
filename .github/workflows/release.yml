@@ -76,6 +76,29 @@ jobs:
           $format = if ($env:PUBLISH_RID -like 'win-*') { 'zip' } else { '7z' }
           dotnet run --project $env:PUBLISH_PROJECT --configuration Release --no-launch-profile -- run --rids $env:PUBLISH_RID --aot false --msix false --package-format $format
 
+      - name: Ensure NSIS is available
+        if: runner.os == 'windows'
+        shell: pwsh
+        run: |
+          # windows-2022 镜像预装 NSIS，缺失时用 chocolatey 兜底。
+          $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe'
+          if (-not (Test-Path -LiteralPath $nsis)) {
+            choco install nsis -y --no-progress
+          }
+          & $nsis -VERSION
+
+      - name: Build installer and portable executables
+        if: runner.os == 'windows'
+        working-directory: source
+        shell: pwsh
+        run: |
+          # 生成安装版（Setup）与便携版（Portable）可执行文件。
+          # 载荷复用上面产出的 zip 归档，安装时由系统自带的 tar.exe 解压。
+          ./build/nsis/build-installers.ps1 `
+            -PublishDirectory 'src/BD.WTTS.Client.Avalonia.App/bin/Release/Publish' `
+            -OutputDirectory 'src/BD.WTTS.Client.Avalonia.App/bin/Release/Publish' `
+            -Rids $env:PUBLISH_RID
+
       - name: Stage release package
         working-directory: source
         run: |
@@ -93,17 +116,31 @@ jobs:
             throw "Expected exactly one $extension package for $env:PUBLISH_RID, found $($packages.Count). Available: $names"
           }
 
-          $package = $packages[0]
-          if ($package.Length -le 0) { throw "Package $($package.Name) is empty." }
-
-          $version = [regex]::Match($package.Name, '_v(?<version>[0-9]+\.[0-9]+\.[0-9]+)').Groups['version'].Value
-          if ([string]::IsNullOrWhiteSpace($version)) { $version = 'unknown' }
-
           $assetsDir = Join-Path $env:GITHUB_WORKSPACE 'release-assets'
           New-Item -ItemType Directory -Path $assetsDir -Force | Out-Null
+
+          $package = $packages[0]
+          if ($package.Length -le 0) { throw "Package $($package.Name) is empty." }
+          $version = [regex]::Match($package.Name, '_v(?<version>[0-9]+\.[0-9]+\.[0-9]+)').Groups['version'].Value
+          if ([string]::IsNullOrWhiteSpace($version)) { $version = 'unknown' }
           $assetName = "NetworkBoostTool_v${version}_$($env:PUBLISH_RID)$extension"
           Copy-Item -LiteralPath $package.FullName -Destination (Join-Path $assetsDir $assetName)
           Write-Output "Staged $assetName ($([math]::Round($package.Length / 1MB, 2)) MB)"
+
+          # 安装版与便携版可执行文件（仅 Windows 平台产出），文件名已规范
+          if ($env:PUBLISH_RID -like 'win-*') {
+            $executables = @(Get-ChildItem -LiteralPath $publishDir -File |
+              Where-Object { $_.Name -like "NetworkBoostTool_v*_${env:PUBLISH_RID}_*.exe" })
+            if ($executables.Count -ne 2) {
+              $names = (Get-ChildItem -LiteralPath $publishDir -File | Select-Object -ExpandProperty Name) -join ', '
+              throw "Expected installer and portable executables for $env:PUBLISH_RID, found $($executables.Count). Available: $names"
+            }
+            foreach ($executable in $executables) {
+              if ($executable.Length -le 0) { throw "Executable $($executable.Name) is empty." }
+              Copy-Item -LiteralPath $executable.FullName -Destination (Join-Path $assetsDir $executable.Name)
+              Write-Output "Staged $($executable.Name) ($([math]::Round($executable.Length / 1MB, 2)) MB)"
+            }
+          }
 
       - name: Upload package
         uses: actions/upload-artifact@v4
