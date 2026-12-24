@@ -69,10 +69,10 @@ jobs:
       - name: Publish package
         working-directory: source
         run: |
-          # --aot false   : Native AOT 闇€瑕佸悓鏋舵瀯 clang 宸ュ叿閾撅紝浜ゅ弶缂栬瘧涓嶅彲鐢紱
-          #                 棣栦釜鍙戣鐗堟湰鍏堟彁渚?JIT 鍖呫€?
-          # --msix false  : MSIX 鎵撳寘渚濊禆 Windows SDK 鐨?makepri.exe锛屼笖闇€棰濆鐨勫寘绛惧悕鏉愭枡銆?
-          # --package-format zip : Windows 渚ц緭鍑?zip锛屼究浜庣敤鎴风洿鎺ヨВ鍘嬨€?
+          # --aot false   : Native AOT 需要同架构 clang 工具链，交叉编译不可用；
+          #                 首个发行版本先提供 JIT 包。
+          # --msix false  : MSIX 打包依赖 Windows SDK 的 makepri.exe，且需额外的包签名材料。
+          # --package-format zip : Windows 侧输出 zip，便于用户直接解压。
           $format = if ($env:PUBLISH_RID -like 'win-*') { 'zip' } else { '7z' }
           dotnet run --project $env:PUBLISH_PROJECT --configuration Release --no-launch-profile --
             run --rids $env:PUBLISH_RID --aot false --msix false --package-format $format
@@ -147,7 +147,7 @@ jobs:
           $rows | ForEach-Object { "$($_.SHA256)  $($_.Name)" } |
             Set-Content -LiteralPath release-assets/SHA256SUMS.txt -Encoding ascii
           @(
-            '## 鏂囦欢鏍￠獙'
+            '## 文件校验'
             ''
             '| File | Checksum (SHA256) |'
             '| --- | --- |'
