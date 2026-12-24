@@ -1,98 +1,91 @@
-<h1 align="center">Watt Toolkit 🧰 (原名 Steam++)</h1>
+# Network Boost Tool
 
-<div align="center">
+纯网络加速工具 —— 基于 [SteamTools](https://github.com/BeyondDimension/SteamTools) 精简重构，剔除了账号切换、本地令牌、库存游戏、自动挂卡等与加速无关的功能，仅保留网络加速能力。
 
 [English](./README.en.md) | 简体中文
 
-「Watt Toolkit」是一个开源跨平台的多功能游戏工具箱，此工具的大部分功能都是需要您下载安装 Steam 才能使用。
- 
-![Release Download](https://img.shields.io/github/downloads/BeyondDimension/SteamTools/total?style=flat-square)
-[![Release Version](https://img.shields.io/github/v/release/BeyondDimension/SteamTools?style=flat-square)](https://github.com/BeyondDimension/SteamTools/releases/latest)
-[![GitHub license](https://img.shields.io/github/license/BeyondDimension/SteamTools?style=flat-square)](LICENSE)
-[![GitHub Star](https://img.shields.io/github/stars/BeyondDimension/SteamTools?style=flat-square)](https://github.com/BeyondDimension/SteamTools/stargazers)
-[![GitHub Fork](https://img.shields.io/github/forks/BeyondDimension/SteamTools?style=flat-square)](https://github.com/BeyondDimension/SteamTools/network/members)
-![GitHub Repo size](https://img.shields.io/github/repo-size/BeyondDimension/SteamTools?style=flat-square&color=3cb371)
-[![GitHub Repo Languages](https://img.shields.io/github/languages/top/BeyondDimension/SteamTools?style=flat-square)](https://github.com/BeyondDimension/SteamTools/search?l=c%23)
-[![NET 11.0](https://img.shields.io/badge/dotnet-11.0-purple.svg?style=flat-square&color=512bd4)](https://learn.microsoft.com/zh-cn/dotnet/core/whats-new/dotnet-11)
-[![C# 15](https://img.shields.io/badge/c%23-15-brightgreen.svg?style=flat-square&color=6da86a)](https://learn.microsoft.com/zh-cn/dotnet/csharp/whats-new/csharp-15)
-![NativeAOT](https://img.shields.io/badge/NativeAOT-Ready-2E7D32?style=flat-square&color=6da86a)
+## ✨ 功能
 
+**网络加速**
 
-[![爱发电](https://img.shields.io/badge/爱发电-软妹币玩家-blue.svg?style=flat-square&color=ea4aaa&logo=github-sponsors)](https://afdian.com/@rmbgame)
-[![Kofi](https://img.shields.io/badge/Kofi-RMBGAME-orange.svg?style=flat-square&logo=kofi)](https://ko-fi.com/rmbgame)
-[![Patreon](https://img.shields.io/badge/Patreon-RMBGAME-red.svg?style=flat-square&logo=patreon)](https://www.patreon.com/rmbgame)
+- 使用 [YARP](https://github.com/microsoft/reverse-proxy) 构建本地反向代理，以加速访问游戏网站。
+- 通过加速服务拦截网络请求，将 JS 脚本注入网页，提供类似浏览器插件的能力。
+- 支持加速规则的启用、停用与自定义配置。
 
-[![Crowdin](https://badges.crowdin.net/steampp/localized.svg)](https://crowdin.com/project/steampp)
-[![Build Status](https://img.shields.io/endpoint.svg?url=https%3A%2F%2Factions-badge.atrox.dev%2FSteamTools-Team%2FSteamTools%2Fbadge%3Fref%3Ddevelop&style=flat-square)](https://actions-badge.atrox.dev/BeyondDimension/SteamTools/goto?ref=develop)
-[![GitHub Star](https://img.shields.io/github/stars/BeyondDimension/SteamTools.svg?logo=github)](https://github.com/BeyondDimension/SteamTools)
-[![Gitee Star](https://gitee.com/rmbgame/SteamTools/badge/star.svg)](https://gitee.com/rmbgame/SteamTools)
-[![Bilibili](https://img.shields.io/badge/bilibili-软妹币玩家-blue.svg?style=flat-square&logo=bilibili)](https://space.bilibili.com/797215)
-[![QQ群](https://img.shields.io/badge/QQ群-960746023-blue.svg?style=flat-square&color=12b7f5&logo=qq)](https://jq.qq.com/?_wv=1027&k=3JKPt4xC)
+> 本仓库为纯加速精简版，不包含原项目的账号切换、本地令牌、库存游戏、自动挂卡、游戏工具等功能。
 
-</div>
+## 📦 下载
 
-## 🚀 下载渠道
-- [![Steam 商店](./res/brands/steam.jpg)](https://store.steampowered.com/app/2425030)
-- [![Microsoft 应用商店](./res/brands/msstore.en.png)](https://apps.microsoft.com/store/detail/watt-toolkit/9MTCFHS560NG?hl=zh-cn&gl=cn)
-- [软件官网](https://steampp.net)
-- [GitHub 发行版](https://github.com/BeyondDimension/SteamTools/releases)
-- [码云 发行版](https://gitee.com/rmbgame/SteamTools/releases)
-- [Arch 用户仓库](https://aur.archlinux.org/packages/watt-toolkit-bin)（当前 Release 构建）
-- [Arch 用户仓库 dev](https://aur.archlinux.org/packages/watt-toolkit-git)（拉取最新源码构建，也许会构建失败）
+- [GitHub 发行版](https://github.com/fengshuang1038/NetworkBoostTool/releases)
 
-## ⬇️ [下载指南](./doc/download-guide.md)
-详见 [./doc/download-guide.md](./doc/download-guide.md)  
+各发行版提供以下平台：
 
-## ✨ 功能（仅加速精简版）
-本仓库基于 Watt Toolkit 精简，**仅保留加速功能**，已移除账号切换、库存游戏、本地令牌、自动挂卡、游戏工具等其他所有功能。
-1. 网络加速 <img src="./res/brands/windows.svg" width="16" height="16" /> <img src="./res/brands/linux.svg" width="16" height="16" /> <img src="./res/brands/apple.svg" width="16" height="16" /> <img src="./res/brands/android.svg" width="16" height="16" /> 
-	- 使用 [YARP.ReverseProxy](https://github.com/microsoft/reverse-proxy) 开源项目进行本地反代来支持更快的访问游戏网站。
-	- 通过加速服务拦截网络请求将一些 JS 脚本注入在网页中，提供类似网页插件的功能。
-2. 游戏加速 <img src="./res/brands/windows.svg" width="16" height="16" />
-	- 集成迅游加速 SDK，提供游戏加速、测速与节点管理功能。
+| 平台 | 架构 | 格式 |
+| --- | --- | --- |
+| Windows | x64 | zip |
+| Windows | ARM64 | zip |
+| Linux | x64 | tgz |
+| Linux | ARM64 | tgz |
+
+发行版同时附带 `SHA256SUMS.txt` 校验文件。
+
+**Windows**
+
+解压后运行 `Network Boost Tool.exe`。Windows ARM64 包的主程序以 x64 仿真方式运行，需要 Windows 11。
+
+**Linux**
+
+解压后进入目录执行启动脚本（首次需要赋予执行权限）：
+
+```bash
+chmod +x "Network Boost Tool.sh"
+./"Network Boost Tool.sh"
+```
 
 ## 🖥 支持的操作系统
+
+已提供发行版的平台：
+
 - Windows 11
 - Windows 10 版本 1809（OS 内部版本 17763）或更高版本
-- macOS 10.15 或更高版本
 - Ubuntu 20.04 或更高版本
 - Debian 11 或更高版本
 - Fedora 37 或更高版本
 - Deepin(UOS) 20 或更高版本
-- ~~iOS 11 或更高版本~~（开发中…）
-- Android 5.0(API 21) 或更高版本
 
-## 🧩 截图
-<img src="./res/screenshots/screenshot-windows-accelerator.webp" width="800" />
-
-## 从移动端 Steam App 导入令牌指南
-- [Android 添加本地令牌（Xposed）](https://github.com/BeyondDimension/SteamTools/issues/2276)
-- [iOS 添加本地令牌（无需越狱/网络抓包）](https://github.com/BeyondDimension/SteamTools/issues/2129)
-- [iOS 添加本地令牌（无需越狱/iTunes 备份）](https://github.com/BeyondDimension/SteamTools/issues/299)
-- [iOS 添加本地令牌（需越狱）](https://github.com/BeyondDimension/SteamTools/issues/95)
-
-## 🌏 路线图
-查看这个 [milestones](https://github.com/BeyondDimension/SteamTools/milestones) 来了解我们下一步的开发计划，并随时提出问题。
+macOS 与 Android 源码可构建，暂未提供发行版。
 
 ## ⌨️ 开发环境
-[Visual Studio 2026](https://visualstudio.microsoft.com/zh-hans/vs)     
-[JetBrains Rider](https://www.jetbrains.com/rider)  
-[Visual Studio Code](https://code.visualstudio.com)  
-[OpenJDK 17](https://learn.microsoft.com/zh-cn/java/openjdk/download#openjdk-17)  
-[Android Studio Electric Eel 或更高版本](https://developer.android.google.cn/studio)  
-[Xcode 26 或更高版本](https://developer.apple.com/xcode)  
 
-## 🏗️ [项目结构](./src/README.md)
-详见&nbsp;&nbsp;[./src/README.md](./src/README.md)  
+- [.NET SDK 11](https://learn.microsoft.com/zh-cn/dotnet/core/whats-new/dotnet-11)（版本要求见 [global.json](./global.json)）
+- [Visual Studio 2026](https://visualstudio.microsoft.com/zh-hans/vs)
+- [JetBrains Rider](https://www.jetbrains.com/rider)
+- [Visual Studio Code](https://code.visualstudio.com)
 
-## 🧑‍💼 加入我们
-- [.NET/C# 高级软件工程师（客户端方向）](https://www.zhipin.com/job_detail/b271a34a3efeb84c1XJ_2dW6ElVT.html)
-- [.NET/C# 高级软件工程师](https://www.zhipin.com/job_detail/0164142566ff52d71XJ_2dW7GVVW.html)
+## 🏗️ 从源码构建
 
-<!--
-- [.NET/C# 软件工程师](https://www.zhipin.com/job_detail/80c0ad0f424e2ea61XJ_2t6-GVVZ.html)
-- [高级 Web 前端工程师](https://www.zhipin.com/job_detail/e59317c527f3f49e1XJ92d24FVRV.html)
--->
+```bash
+# 克隆仓库并初始化子模块
+git clone --recursive https://github.com/fengshuang1038/NetworkBoostTool.git
+cd NetworkBoostTool
 
-## 📄 [开源代码库](./doc/open-source-library.md)  
-详见&nbsp;&nbsp;[./doc/open-source-library.md](./doc/open-source-library.md)  
+# 发布指定平台的发行包
+dotnet run --project src/BD.WTTS.Client.Tools.Publish/BD.WTTS.Client.Tools.Publish.csproj \
+  -c Release --no-launch-profile -- run --rids win-x64 --aot false --msix false --package-format zip
+```
+
+`--rids` 可选值：`win-x64`、`win-arm64`、`linux-x64`、`linux-arm64`。
+
+更多发布说明见 [doc/publish.md](./doc/publish.md)。
+
+## 📚 相关文档
+
+- [项目结构](./src/README.md)
+- [发布说明](./doc/publish.md)
+- [开源代码库](./doc/open-source-library.md)
+
+## 📄 许可证
+
+[GNU GPL v3.0](./LICENSE)
+
+原项目版权归江苏蒸汽凡星科技有限公司所有；本仓库为二次精简版本，仅声明自身修改部分的版权。

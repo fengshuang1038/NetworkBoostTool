@@ -1,80 +1,91 @@
-<h1 align="center">Watt Toolkit 🧰 (Former name Steam++)</h1>
+# Network Boost Tool
 
-<div align="center">
+A pure network acceleration tool — refactored from a trimmed-down [SteamTools](https://github.com/BeyondDimension/SteamTools). Account switching, local authenticator, inventory management, auto card farming and other unrelated features have been removed; only network acceleration is kept.
 
 English | [简体中文](./README.md)
 
-"Watt Toolkit" is an open source cross-platform multi-purpose game toolkit, most of its features require you to download and install Steam to use it.
+## ✨ Functions
 
-![Release Download](https://img.shields.io/github/downloads/BeyondDimension/SteamTools/total?style=flat-square)
-[![Release Version](https://img.shields.io/github/v/release/BeyondDimension/SteamTools?style=flat-square)](https://github.com/BeyondDimension/SteamTools/releases/latest)
-[![GitHub license](https://img.shields.io/github/license/BeyondDimension/SteamTools?style=flat-square)](LICENSE)
-[![GitHub Star](https://img.shields.io/github/stars/BeyondDimension/SteamTools?style=flat-square)](https://github.com/BeyondDimension/SteamTools/stargazers)
-[![GitHub Fork](https://img.shields.io/github/forks/BeyondDimension/SteamTools?style=flat-square)](https://github.com/BeyondDimension/SteamTools/network/members)
-![GitHub Repo size](https://img.shields.io/github/repo-size/BeyondDimension/SteamTools?style=flat-square&color=3cb371)
-[![GitHub Repo Languages](https://img.shields.io/github/languages/top/BeyondDimension/SteamTools?style=flat-square)](https://github.com/BeyondDimension/SteamTools/search?l=c%23)
-[![NET 11.0](https://img.shields.io/badge/dotnet-11.0-purple.svg?style=flat-square&color=512bd4)](https://learn.microsoft.com/zh-cn/dotnet/core/whats-new/dotnet-11)
-[![C# 15](https://img.shields.io/badge/c%23-15-brightgreen.svg?style=flat-square&color=6da86a)](https://learn.microsoft.com/zh-cn/dotnet/csharp/whats-new/csharp-15)
-![NativeAOT](https://img.shields.io/badge/NativeAOT-Ready-2E7D32?style=flat-square&color=6da86a)
+**Network acceleration**
 
+- Uses [YARP](https://github.com/microsoft/reverse-proxy) as a local reverse proxy for faster access to game websites.
+- Intercepts network requests through the acceleration service to inject JS scripts into web pages.
+- Supports enabling, disabling and customizing acceleration rules.
 
-[![Kofi](https://img.shields.io/badge/Kofi-RMBGAME-orange.svg?style=flat-square&logo=kofi)](https://ko-fi.com/rmbgame)
-[![Patreon](https://img.shields.io/badge/Patreon-RMBGAME-red.svg?style=flat-square&logo=patreon)](https://www.patreon.com/rmbgame)
+> This repository is an acceleration-only build. It does not include the original project's account switching, local authenticator, inventory, auto card farming or game tools.
 
-[![Crowdin](https://badges.crowdin.net/steampp/localized.svg)](https://crowdin.com/project/steampp)
-[![Build Status](https://img.shields.io/endpoint.svg?url=https%3A%2F%2Factions-badge.atrox.dev%2FSteamTools-Team%2FSteamTools%2Fbadge%3Fref%3Ddevelop&style=flat-square)](https://actions-badge.atrox.dev/BeyondDimension/SteamTools/goto?ref=develop)
-[![GitHub Star](https://img.shields.io/github/stars/BeyondDimension/SteamTools.svg?logo=github)](https://github.com/BeyondDimension/SteamTools)
-[![Gitee Star](https://gitee.com/rmbgame/SteamTools/badge/star.svg)](https://gitee.com/rmbgame/SteamTools)
-[![Bilibili](https://img.shields.io/badge/bilibili-软妹币玩家-blue.svg?style=flat-square&logo=bilibili)](https://space.bilibili.com/797215)
+## 📦 Download
 
-</div>
+- [GitHub Releases](https://github.com/fengshuang1038/NetworkBoostTool/releases)
 
-## 🚀 Download Channels
-- [![Microsoft Store](./res/brands/msstore.en.png)](https://apps.microsoft.com/store/detail/watt-toolkit/9MTCFHS560NG)
-- [Official WebSite](https://steampp.net)
-- [GitHub Releases](https://github.com/BeyondDimension/SteamTools/releases)
-- [Gitee Releases](https://gitee.com/rmbgame/SteamTools/releases)
-- [Arch User Repository](https://aur.archlinux.org/packages/watt-toolkit-bin)(Current release build)
-- [Arch User Repository dev](https://aur.archlinux.org/packages/watt-toolkit-git)(Pull the latest source code build, maybe the build will fail)
+Each release provides the following platforms:
 
-## ⬇️ [Download Guide](./doc/download-guide.en.md)
-See details [./doc/download-guide.en.md](./doc/download-guide.en.md)  
+| Platform | Architecture | Format |
+| --- | --- | --- |
+| Windows | x64 | zip |
+| Windows | ARM64 | zip |
+| Linux | x64 | tgz |
+| Linux | ARM64 | tgz |
 
-## ✨ Functions (Acceleration-only build)
-This repository is a trimmed build of Watt Toolkit that **keeps acceleration only**. Account switching, inventory management, local authenticator, ArchiSteamFarm, and game tools have all been removed.
-1. Network Acceleration <img src="./res/brands/windows.svg" width="16" height="16" /> <img src="./res/brands/linux.svg" width="16" height="16" /> <img src="./res/brands/apple.svg" width="16" height="16" /> <img src="./res/brands/android.svg" width="16" height="16" />
-	- Uses [YARP.ReverseProxy](https://github.com/microsoft/reverse-proxy) as a local reverse proxy for faster access to game websites.
-	- Intercepts network requests through the acceleration service to inject JS scripts into web pages.
-2. Game Acceleration <img src="./res/brands/windows.svg" width="16" height="16" />
-	- Integrates the XunYou accelerator SDK for game acceleration, latency testing, and node management.
+A `SHA256SUMS.txt` checksum file is included with each release.
+
+**Windows**
+
+Extract the archive and run `Network Boost Tool.exe`. On Windows ARM64 the main program runs under x64 emulation, which requires Windows 11.
+
+**Linux**
+
+Extract the archive, enter the directory and run the launcher script (executable permission is required on first use):
+
+```bash
+chmod +x "Network Boost Tool.sh"
+./"Network Boost Tool.sh"
+```
 
 ## 🖥 Supported Operating Systems
+
+Platforms with published releases:
+
 - Windows 11
-- Windows 10 version 1809(OS internal version 17763) or higher is required
-- macOS 10.15 or higher is required
+- Windows 10 version 1809 (OS internal version 17763) or higher is required
 - Ubuntu 20.04 or higher is required
 - Debian 11 or higher is required
 - Fedora 37 or higher is required
 - Deepin(UOS) 20 or higher is required
-- ~~iOS 11 or higher is required~~(In development…)
-- Android 5.0(API 21) or higher is required
 
-## 🧩 Screenshots
-<img src="./res/screenshots/screenshot-windows-accelerator.webp" width="800" />
-
-## 🌏 Roadmap
-Read what we [milestones](https://github.com/BeyondDimension/SteamTools/milestones), and feel free to ask questions.
+macOS and Android can be built from source, but no release packages are published yet.
 
 ## ⌨️ Development Environment
-[Visual Studio 2026](https://visualstudio.microsoft.com/vs)  
-[JetBrains Rider](https://www.jetbrains.com/rider)  
-[Visual Studio Code](https://code.visualstudio.com)  
-[OpenJDK 17](https://learn.microsoft.com/en-us/java/openjdk/download#openjdk-17)  
-[Android Studio Electric Eel Or Higher](https://developer.android.com/studio)  
-[Xcode 26 Or Higher](https://developer.apple.com/xcode)  
 
-## 🏗️ Project Structure
-See details&nbsp;&nbsp;[./src/README.md](./src/README.md) 
+- [.NET SDK 11](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11) (see [global.json](./global.json) for the required version)
+- [Visual Studio 2026](https://visualstudio.microsoft.com/vs)
+- [JetBrains Rider](https://www.jetbrains.com/rider)
+- [Visual Studio Code](https://code.visualstudio.com)
 
-## 📄 Open Source Library
-See details&nbsp;&nbsp;[./doc/open-source-library.md](./doc/open-source-library.md)  
+## 🏗️ Build From Source
+
+```bash
+# Clone the repository and initialize submodules
+git clone --recursive https://github.com/fengshuang1038/NetworkBoostTool.git
+cd NetworkBoostTool
+
+# Publish a release package for the target platform
+dotnet run --project src/BD.WTTS.Client.Tools.Publish/BD.WTTS.Client.Tools.Publish.csproj \
+  -c Release --no-launch-profile -- run --rids win-x64 --aot false --msix false --package-format zip
+```
+
+Available values for `--rids`: `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`.
+
+See [doc/publish.md](./doc/publish.md) for more publishing details.
+
+## 📚 Documentation
+
+- [Project Structure](./src/README.md)
+- [Publishing Guide](./doc/publish.md)
+- [Open Source Library](./doc/open-source-library.md)
+
+## 📄 License
+
+[GNU GPL v3.0](./LICENSE)
+
+The original project is copyright © 江苏蒸汽凡星科技有限公司. This repository is a trimmed-down derivative and only claims copyright over its own modifications.
