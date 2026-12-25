@@ -237,10 +237,10 @@ public sealed class Plugin : PluginBase<Plugin>, IPlugin
             {
                 try
                 {
-                    subProcessPath = AppContext.BaseDirectory;
-
                     var subProcessFileName = OperatingSystem.IsWindows() ? AssemblyInfo.APP_ACCELERATOR_EXE_NAME : $"{AssemblyInfo.APP_DIRECTORY_NAME}.{moduleName}";
-                    subProcessPath = Path.Combine(subProcessPath, subProcessFileName);
+                    var packagedPath = Path.Combine(AppContext.BaseDirectory, "modules", moduleName, subProcessFileName);
+                    var rootPath = Path.Combine(AppContext.BaseDirectory, subProcessFileName);
+                    subProcessPath = File.Exists(packagedPath) ? packagedPath : rootPath;
 
 #if DEBUG && !WTTS_NATIVE_AOT // DEBUG 模式遍历项目查找模块
                     if (!File.Exists(subProcessPath))

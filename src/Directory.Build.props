@@ -35,11 +35,9 @@
 		<Features>$(Features);runtime-async=on</Features>
 	</PropertyGroup>
 
-	<!-- 不引入 WinRT 投影 (Microsoft.Windows.SDK.NET.dll, 约 23 MB)。
-     本工具不使用任何 WinRT API，关闭后可省下这部分体积。 -->
-	<PropertyGroup>
-		<IncludeWindowsSDKRefFrameworkReferences>false</IncludeWindowsSDKRefFrameworkReferences>
-	</PropertyGroup>
+	<!-- 保留 WinRT 投影框架引用：SkiaSharp 4.159 在 net11.0-windows 上初始化时会加载
+	     WinRT.Runtime（WinRT.SkiaSharpGenericHelpers），关闭此项会导致发布包缺少该 DLL，
+	     主程序在显示窗口前抛出 FileNotFoundException 退出。 -->
 
 	<ItemGroup>
 		<Compile Include="..\AssemblyInfo.cs">
