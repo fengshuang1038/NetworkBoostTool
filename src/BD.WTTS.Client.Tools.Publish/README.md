@@ -2,16 +2,16 @@
 
 ### 发布应用
 
-`pub run` 默认同时构建 JIT 和 Native AOT，等同于 `--aot true`。`--aot false` 仅构建 JIT。macOS 为每种构建模式生成一个 `.dmg` 安装包。以下命令适用于已编译的发布工具。 [依赖和产物路径](../../doc/publish.md)
+`pub run` 默认同时构建 JIT 和 Native AOT，等同于 `--aot true`。`--aot false` 仅构建 JIT。Windows 的 Setup / Portable EXE 由仓库自带的 [NSIS 脚本](../../build/nsis/build-installers.ps1) 生成，不由 `pub` 命令生成。以下命令适用于已编译的发布工具。 [依赖和产物路径](../../doc/publish.md)
 
 ```sh
 # Windows x64
 pub run --rids win-x64 --aot true
-pub nsis --rids win-x64 --t latest --aot true
+./build/nsis/build-installers.ps1 -PublishDirectory ./src/BD.WTTS.Client.Avalonia.App/bin/Release/Publish -Rids win-x64
 
 # Windows ARM64
 pub run --rids win-arm64 --aot true
-pub nsis --rids win-arm64 --t latest --aot true
+./build/nsis/build-installers.ps1 -PublishDirectory ./src/BD.WTTS.Client.Avalonia.App/bin/Release/Publish -Rids win-arm64
 
 # Linux（按宿主架构选一条）
 pub run --rids linux-x64 --aot true

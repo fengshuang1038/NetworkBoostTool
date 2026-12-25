@@ -44,7 +44,7 @@ Windows ARM64 的 JIT 包通过 Windows 11 的 x64 仿真运行主程序和 .NET
 ./build/publish-native.ps1 -RuntimeIdentifier win-x64 -PrecomputeRuntimeData
 ```
 
-预计算会增大主程序文件。比较两种构建时，请分别记录 7z 下载大小、解压后文件总大小和安装后占用空间。上面的命令生成可运行的目录，`pub run` 仍使用默认配置。
+预计算会增大主程序文件。比较两种构建时，请分别记录 zip 下载大小、解压后文件总大小和安装后占用空间。上面的命令生成可运行的目录，`pub run` 仍使用默认配置。
 
 带有数万款游戏的库存需要另测载入、搜索、滚动和刷新。数据集、内存口径和回归测试命令见[大型游戏库的内存与性能验证](game-library-performance.md)。
 
@@ -77,11 +77,9 @@ dotnet run --project "$pub" -c Release --no-launch-profile -- run --rids linux-a
 
 ## macOS
 
-安装与 .NET macOS 工作负载匹配的完整 Xcode，当前 GitHub Actions 使用 Xcode 27.0。下面以 `/Applications/Xcode.app` 为例。Native AOT 打包使用 PowerShell 7 以及 macOS 自带的 `hdiutil` 和 `codesign`。构建 Intel 版还需要 Rust（`rustup` 和 `cargo`），用于预先生成 x64 的 DTLS 原生库。
+当前 GitHub Actions 与 Release 均不包含 macOS 构建，以下仅为本地构建说明。Native AOT 打包需要安装与 .NET macOS 工作负载匹配的完整 Xcode，并将 PowerShell 7（`pwsh`）加入 PATH；镜像封装还会用到 macOS 自带的 `hdiutil` 和 `codesign`。构建 Intel 版还需要 Rust（`rustup` 和 `cargo`），用于预先生成 x64 的 DTLS 原生库。
 
 ```bash
-export DEVELOPER_DIR='/Applications/Xcode.app/Contents/Developer'
-xcodebuild -version
 dotnet workload install macos --skip-manifest-update
 brew install --cask powershell
 
@@ -101,30 +99,19 @@ bash ./build/native-dtls/build-macos-x64.sh
 dotnet run --project "$pub" -c Release --no-launch-profile -- run --rids osx-x64
 ```
 
-以上命令默认生成 JIT 和 Native AOT 两个 `.dmg`，等同于显式传入 `--aot true`。只需要 JIT 安装包时，在命令末尾添加 `--aot false`。两种安装包都使用仓库自带的模板来保留 Finder 安装布局、背景和图标，并放入本次构建的 `Steam++.app` 和「应用程序」快捷方式。 [仓库模板](../build/macos/installer-template.dmg)
+`pub run` 默认同时构建 JIT 和 Native AOT，等同于显式传入 `--aot true`；只需要 JIT 时添加 `--aot false`。
 
-单独运行 Native AOT 发布脚本时，默认使用 `build/publish/native/`。以下命令生成 `build/publish/native/osx-arm64/` 和同级的 `build/publish/native/osx-arm64.dmg`。
-
-```bash
-pwsh -NoProfile -File ./build/publish-native.ps1 -RuntimeIdentifier osx-arm64
-```
-
-要使用自定义模板，可在这条命令后附加 `-DiskImageTemplate "/path/to/安装 Steam++.dmg"`。自定义模板需包含 `.DS_Store`、`.VolumeIcon.icns`、`b.png`、`l.icns` 和卷的 Finder 图标属性。 [镜像打包脚本](../build/macos/create-dmg.sh)
+注意：`build/macos/create-dmg.sh` 和 `build/publish-native.ps1` 的 `.dmg` 封装仍沿用上游 `Steam++.app` 名称与旧镜像模板（`build/macos/installer-template.dmg`），尚未适配改名后的 `Network Boost Tool.app`，因此当前不能使用这两条路径生成可用的 macOS 安装包；相关脚本需在适配应用名后才能用于发行。
 
 ## 发布产物
 
-以上 `pub` 命令的产物位于 `src/BD.WTTS.Client.Avalonia.App/bin/Release/Publish/`。程序目录和发布包以应用版本、目标架构和构建时间戳命名。macOS 的文件名格式如下。
-
-- JIT `[Release] Steam++_v<版本>_osx_<架构>_<时间戳>.dmg`
-- Native AOT `[Release] Steam++(Native AOT)_v<版本>_osx_<架构>_<时间戳>.dmg`
-
-Native AOT 的内部校验记录位于 `build/artifacts/`。
+以上 `pub` 命令的产物位于 `src/BD.WTTS.Client.Avalonia.App/bin/Release/Publish/`。程序目录和发布包以应用版本、目标架构和构建时间戳命名。Native AOT 的内部校验记录位于 `build/artifacts/`。
 
 | 平台 | `pub run` 生成的包 | 后续打包 |
 | --- | --- | --- |
 | Windows x64、ARM64 | `.zip` | `build/nsis/build-installers.ps1` 生成 Setup / Portable `.exe` |
 | Linux x64、ARM64 | `.tgz` | GitHub Actions 直接上传 |
-| macOS Intel、Apple Silicon | JIT 和 Native AOT `.dmg` | — |
+| macOS Intel、Apple Silicon | 未纳入当前 CI / Release | `.dmg` 封装脚本尚未适配应用改名 |
 
 分支和 PR 的 Build 工作流会上传对应平台的构建产物。 [CI 工作流](../.github/workflows/ci.yml)
 

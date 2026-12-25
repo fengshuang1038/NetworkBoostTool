@@ -34,7 +34,6 @@
   <data name="GeneratedManifestSize" xml:space="preserve"><value>Generated published file manifest, file size: </value></data>
   <data name="GeneratingArchive" xml:space="preserve"><value>Generating archive: {0}</value></data>
   <data name="GeneratedArchive" xml:space="preserve"><value>Archive generated: {0}</value></data>
-  <data name="MissingNsisBuild" xml:space="preserve"><value>NSIS-Build file not found, value: {0}</value></data>
   <data name="PatchTypeHelp" xml:space="preserve"><value>type 0:Create 1:Apply 2:UploadFile 3:Generate a patch from the supplied version number</value></data>
   <data name="GeneratingPatch" xml:space="preserve"><value>Generating: {0} -&gt; {1} platform:{2}</value></data>
   <data name="OldFileCount" xml:space="preserve"><value>Old version file count: {0}</value></data>

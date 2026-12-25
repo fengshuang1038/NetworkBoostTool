@@ -189,15 +189,6 @@ interface ICompressedPackageCommand : ICommand
     static void CreateSevenZipPack(string packPath, IEnumerable<AppPublishFileInfo> files)
         => CreateSevenZipPack(packPath, files, nativeX64: false);
 
-    internal static string[] ReadArchiveFileNames(string archive)
-    {
-        _ = SetSevenZipLibraryPath.Value;
-        using var reader = new SevenZipExtractor(archive);
-        // Compact small files first so their disk space is released before converting the largest executable.
-        return reader.ArchiveFileData.Where(entry => !entry.IsDirectory)
-            .OrderBy(entry => entry.Size).Select(entry => entry.FileName).ToArray();
-    }
-
     static void CreateSevenZipPack(string packPath, IEnumerable<AppPublishFileInfo> files, bool nativeX64)
     {
         _ = SetSevenZipLibraryPath.Value;
@@ -212,7 +203,7 @@ interface ICompressedPackageCommand : ICommand
         };
         if (nativeX64)
         {
-            // Bound the installer's decoder memory while retaining matches between the two AOT executables.
+            // Bound the decoder memory while retaining matches between the two AOT executables.
             // Model the low two offset bits for aligned AOT data, keeping lc + lp at four.
             compressor.CustomParameters.Add("0", "LZMA2:d=128m:fb=273:mc=2048:lc=2:lp=2");
             // Limit BCJ2 branch displacement independently of the LZMA2 dictionary.

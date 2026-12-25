@@ -34,7 +34,6 @@
   <data name="GeneratedManifestSize" xml:space="preserve"><value>发布文件信息清单已生成，文件大小：</value></data>
   <data name="GeneratingArchive" xml:space="preserve"><value>正在生成压缩包：{0}</value></data>
   <data name="GeneratedArchive" xml:space="preserve"><value>压缩包已生成：{0}</value></data>
-  <data name="MissingNsisBuild" xml:space="preserve"><value>找不到 NSIS-Build 文件，值：{0}</value></data>
   <data name="PatchTypeHelp" xml:space="preserve"><value>type 0:Create 1:Apply 2:UploadFile 3:传入版本号生成补丁</value></data>
   <data name="GeneratingPatch" xml:space="preserve"><value>开始生成: {0} -&gt; {1} platform:{2}</value></data>
   <data name="OldFileCount" xml:space="preserve"><value>旧版本文件数：{0}</value></data>
