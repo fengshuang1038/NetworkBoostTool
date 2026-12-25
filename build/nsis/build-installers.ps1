@@ -114,10 +114,13 @@ function Get-ExistingArchive {
     param([string] $Directory, [string] $Rid)
 
     $token = $Rid.Replace('-', '_')
-    Get-ChildItem -LiteralPath $Directory -File -Filter "*_${token}_*.zip" -ErrorAction SilentlyContinue |
+    # 发布目录中可能同时存在 JIT 与 Native AOT 两个归档，优先选用 AOT 包。
+    $candidates = Get-ChildItem -LiteralPath $Directory -File -Filter "*_${token}_*.zip" -ErrorAction SilentlyContinue |
         Where-Object { $_.Length -gt 0 } |
-        Sort-Object LastWriteTime -Descending |
-        Select-Object -First 1
+        Sort-Object LastWriteTime -Descending
+    $aot = $candidates | Where-Object { $_.Name -like '*Native AOT*' } | Select-Object -First 1
+    if ($aot) { return $aot }
+    return $candidates | Select-Object -First 1
 }
 
 function New-PayloadArchive {

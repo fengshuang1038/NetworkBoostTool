@@ -43,6 +43,14 @@ if ($StaticGraphicsComponents.Count -gt 0 -and $Renderer -ne 'Skia') {
     throw 'Static graphics components apply only to the original SkiaSharp backend.'
 }
 $root = Split-Path $PSScriptRoot -Parent
+# 应用可执行文件名取自 AssemblyInfo 的 APP_DIRECTORY_NAME（改名后为 "Network Boost Tool"）。
+# macOS bundle 名仍由 Info.plist 决定，不在本变量覆盖范围内。
+$appExecutableName = [Regex]::Match(
+    [IO.File]::ReadAllText((Join-Path $root 'src/AssemblyInfo.Constants.cs')),
+    'APP_DIRECTORY_NAME\s*=\s*"([^"]+)"').Groups[1].Value
+if (-not $appExecutableName) {
+    throw 'Unable to resolve APP_DIRECTORY_NAME from src/AssemblyInfo.Constants.cs.'
+}
 $legacyManifestName = '.wtts-native-manifest.json'
 $phase = 'prerequisites'
 $lock = $null
@@ -438,7 +446,7 @@ try {
         New-Item -ItemType Directory -Path $icons, $scripts | Out-Null
         Copy-Item -LiteralPath (Join-Path $root 'res/icons/app/v3/Logo_512.png') -Destination (Join-Path $icons 'Watt-Toolkit.png')
         foreach ($source in Get-ChildItem -LiteralPath $linuxAssets -File) {
-            $destination = if ($source.Name -eq 'Steam++.sh') { Join-Path $stage $source.Name }
+            $destination = if ($source.Name -eq "$appExecutableName.sh") { Join-Path $stage $source.Name }
                 else { Join-Path $scripts $source.Name }
             Copy-Item -LiteralPath $source.FullName -Destination $destination
             if ($source.Extension -in @('.sh', '.desktop')) {
@@ -451,11 +459,11 @@ try {
     $phase = 'validate-payload'
     $executableSuffix = ''
     if ($hostPlatform -eq 'win') { $executableSuffix = '.exe' }
-    $uiExecutable = Join-Path $stage ('Steam++' + $executableSuffix)
+    $uiExecutable = Join-Path $stage ($appExecutableName + $executableSuffix)
     if ($appBundle) {
         $uiExecutable = Join-Path $appBundle 'Contents/MacOS/Steam++'
     }
-    $proxyExecutable = Join-Path $proxyOutput ('Steam++.Accelerator' + $executableSuffix)
+    $proxyExecutable = Join-Path $proxyOutput ($appExecutableName + '.Accelerator' + $executableSuffix)
     Assert-NativeExecutable $uiExecutable
     Assert-NativeExecutable $proxyExecutable
     if ($appBundle) {
@@ -472,7 +480,7 @@ try {
     }
     if ($hostPlatform -eq 'win') {
         foreach ($file in Get-ChildItem -LiteralPath $stage -File -Force) {
-            if ($file.Name -ne 'Steam++.exe') { throw "Unexpected file beside main executable: $($file.Name)" }
+            if ($file.Name -ne "$appExecutableName.exe") { throw "Unexpected file beside main executable: $($file.Name)" }
         }
     }
     $entries = @()
@@ -483,7 +491,7 @@ try {
             $relativePath -notmatch "^native/$RuntimeIdentifier/[^/]+\.dll$") {
             throw "DLL outside the common native dependency directory: $relativePath"
         }
-        if ($file.Name -match '\.(deps|runtimeconfig)\.json$' -or $file.Name -in @('Steam++.dll', 'Steam++.Accelerator.dll', 'coreclr.dll', 'libcoreclr.so', 'libcoreclr.dylib')) {
+        if ($file.Name -match '\.(deps|runtimeconfig)\.json$' -or $file.Name -in @("$appExecutableName.dll", "$appExecutableName.Accelerator.dll", 'coreclr.dll', 'libcoreclr.so', 'libcoreclr.dylib')) {
             throw "Managed runtime artifact found in native staging: $relativePath"
         }
         if ($Renderer -eq 'SimdSkia' -and $file.Extension -in @('.dll', '.so', '.dylib') -and
