@@ -1,4 +1,4 @@
-# Steam++ 发布说明
+# Network Boost Tool 发布说明
 
 在仓库根目录执行以下命令。首次发布前，运行 `git submodule update --init --recursive` 并安装仓库指定的 .NET SDK。Native AOT 在目标操作系统上构建。Linux 和 macOS 的 Native AOT 发布需要将 PowerShell 7（`pwsh`）加入 PATH。 [SDK 版本](../global.json)
 
@@ -6,27 +6,29 @@
 
 ## Windows
 
-安装 Visual Studio 或 Build Tools 的「使用 C++ 的桌面开发」工作负载及 Windows SDK。构建 ARM64 Native AOT 时，还需安装 C++ ARM64/ARM64EC 生成工具。Windows x64 主机可以交叉构建 ARM64。生成 EXE 安装包时，将 NSIS-Build 放在 SteamTools 仓库旁边的 `../NSIS-Build`。 [NSIS-Build](https://github.com/SteamTools-Team/NSIS-Build) · [Native AOT 交叉编译](https://learn.microsoft.com/dotnet/core/deploying/native-aot/cross-compile)
+安装 Visual Studio 或 Build Tools 的「使用 C++ 的桌面开发」工作负载及 Windows SDK。构建 ARM64 Native AOT 时，还需安装 C++ ARM64/ARM64EC 生成工具。Windows x64 主机可以交叉构建 ARM64。生成 EXE 安装包时使用仓库自带的 [NSIS 脚本](../build/nsis/build-installers.ps1)，需要 NSIS 3.x（`makensis.exe`；脚本会自动查找 PATH、`Program Files (x86)\NSIS`、`Program Files\NSIS` 与 `C:\NSIS`，也可用 `-MakensisPath` 指定）；载荷解压依赖 Windows 自带的 `tar.exe`，无需外部 NSIS 插件或第三方模板仓库。 [Native AOT 交叉编译](https://learn.microsoft.com/dotnet/core/deploying/native-aot/cross-compile)
 
 Windows Native AOT 发布优先使用 PowerShell 7，找不到时使用系统自带的 Windows PowerShell 5.1（`powershell.exe`）。
 
 ```powershell
 $pub = './src/BD.WTTS.Client.Tools.Publish/BD.WTTS.Client.Tools.Publish.csproj'
+$publishDir = './src/BD.WTTS.Client.Avalonia.App/bin/Release/Publish'
+$installers = './build/nsis/build-installers.ps1'
 
 # 生成 Windows x64 的 JIT 和 Native AOT 包
 dotnet run --project $pub -c Release --no-launch-profile -- run --rids win-x64 --aot true
 
-# 用上一步生成的 7z 包制作两套 EXE 安装包
-dotnet run --project $pub -c Release --no-launch-profile --no-build -- nsis --rids win-x64 --t latest --aot true
+# 用上一步生成的 zip 归档制作安装版（Setup）与便携版（Portable）EXE
+./build/nsis/build-installers.ps1 -PublishDirectory $publishDir -Rids win-x64
 
-# 生成 Windows ARM64 的 JIT 和 Native AOT 包，再制作 EXE 安装包
+# 生成 Windows ARM64 的 JIT 和 Native AOT 包，再制作 EXE
 dotnet run --project $pub -c Release --no-launch-profile -- run --rids win-arm64 --aot true
-dotnet run --project $pub -c Release --no-launch-profile --no-build -- nsis --rids win-arm64 --t latest --aot true
+./build/nsis/build-installers.ps1 -PublishDirectory $publishDir -Rids win-arm64
 ```
 
-Windows ARM64 的 JIT 包通过 Windows 11 的 x64 仿真运行主程序和 .NET 运行时，以兼容 Steam 原生库。加速模块使用 ARM64。Native AOT 包的主程序和加速模块均为原生 ARM64，Steam 本地接口（如成就管理和云存档）在该版本中不可用。两种包的文件名都使用 `win_arm64`，均不提供 WinDivert DNS 拦截模式。 [Windows 仿真支持](https://learn.microsoft.com/windows/arm/apps-on-arm-x86-emulation)
+`build-installers.ps1` 会优先复用 `$publishDir` 中对应 RID 的最新 `.zip` 归档；没有现成归档时直接从发布目录生成载荷，并按 `NetworkBoostTool_v<版本>_<rid>_Setup.exe` 与 `NetworkBoostTool_v<版本>_<rid>_Portable.exe` 命名输出。可通过 `-OutputDirectory` 指定输出目录、`-Version` 指定版本号、`-MakensisPath` 指定编译器路径。
 
-若发布目录里有多个构建批次，将 `--t latest` 改为目标压缩包文件名末尾的时间戳，例如 `--t 261121_1917009441349`。打包和制作安装包时使用相同的 `--aot` 值。
+Windows ARM64 的 JIT 包通过 Windows 11 的 x64 仿真运行主程序和 .NET 运行时，以兼容 Steam 原生库。加速模块使用 ARM64。Native AOT 包的主程序和加速模块均为原生 ARM64，Steam 本地接口（如成就管理和云存档）在该版本中不可用。两种包的文件名都使用 `win_arm64`，均不提供 WinDivert DNS 拦截模式。 [Windows 仿真支持](https://learn.microsoft.com/windows/arm/apps-on-arm-x86-emulation)
 
 安装 MSIX 包需要使用与现有 Publisher 匹配且受目标设备信任的证书。 [MSIX 签名](https://learn.microsoft.com/windows/msix/package/signing-package-overview)
 
@@ -46,7 +48,7 @@ Windows ARM64 的 JIT 包通过 Windows 11 的 x64 仿真运行主程序和 .NET
 
 带有数万款游戏的库存需要另测载入、搜索、滚动和刷新。数据集、内存口径和回归测试命令见[大型游戏库的内存与性能验证](game-library-performance.md)。
 
-通过 `pub nsis` 生成的 Windows x64 Native AOT 安装包在解压后尝试对本次发布的 EXE 和原生 DLL 使用 NTFS LZX 压缩。安装目录中的用户设置、缓存和日志不参与压缩。存储卷不支持时仍可按普通文件使用。手动解压 7z 不会触发安装器的压缩步骤。
+通过 `build/nsis/build-installers.ps1` 生成的安装版把程序安装到当前用户的 `%LOCALAPPDATA%\Programs\Network Boost Tool`，并注册开始菜单/桌面快捷方式与卸载项；便携版把载荷解压到自身所在目录（不可写时回退到 `%LOCALAPPDATA%\Network Boost Tool Portable`）后启动主程序。两者都不需要管理员权限，不写系统级注册表。
 
 在隔离的 Windows 会话中，可用一次性发布目录运行 `src/BD.WTTS.UnitTest/scripts/Verify-SingleInstanceShutdown.ps1 -PackageDirectory <目录>`，检查常规启动后关闭主进程和加速进程。附加 `-DuringStartup` 可测试主窗口出现前收到关闭命令的情况。脚本检测到已有主程序时会退出。
 
@@ -120,13 +122,13 @@ Native AOT 的内部校验记录位于 `build/artifacts/`。
 
 | 平台 | `pub run` 生成的包 | 后续打包 |
 | --- | --- | --- |
-| Windows x64、ARM64 | `.7z`、MSIX 和 `.msixbundle` | `pub nsis` 生成 `.exe` 安装包 |
-| Linux x64、ARM64 | `.tar.gz` | GitHub Actions 以 `.tgz` 文件名上传 |
+| Windows x64、ARM64 | `.zip` | `build/nsis/build-installers.ps1` 生成 Setup / Portable `.exe` |
+| Linux x64、ARM64 | `.tgz` | GitHub Actions 直接上传 |
 | macOS Intel、Apple Silicon | JIT 和 Native AOT `.dmg` | — |
 
-分支和 PR 的 Build 工作流会上传 Windows ARM64 的 JIT 和 Native AOT `.7z`。 [CI 工作流](../.github/workflows/dotnet.yml)
+分支和 PR 的 Build 工作流会上传对应平台的构建产物。 [CI 工作流](../.github/workflows/ci.yml)
 
-手动运行 Publish 工作流会构建并上传三端安装包和压缩包。推送标签时，工作流还会制作 Windows EXE 安装包，汇总产物并生成 `SHA256SUMS.txt`，然后创建草稿 Release。 [发布工作流](../.github/workflows/publish.yml)
+推送 `v*` 标签时，发布工作流会构建四个平台的压缩包与 Windows 的 Setup / Portable EXE，汇总产物并生成 `SHA256SUMS.txt`，然后创建或更新 Release。 [发布工作流](../.github/workflows/release.yml)
 
 ## 参考链接
 
