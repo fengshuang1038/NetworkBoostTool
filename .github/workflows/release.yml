@@ -23,16 +23,17 @@ jobs:
       matrix:
         include:
           - rid: win-x64
-            runner: windows-2022
+            runner: windows-2025
             extension: '.zip'
           - rid: win-arm64
-            runner: windows-2022
+            runner: windows-2025
             extension: '.zip'
           - rid: linux-x64
             runner: ubuntu-24.04
             extension: '.tgz'
           - rid: linux-arm64
-            runner: ubuntu-24.04
+            # Native AOT 不支持跨架构交叉编译，arm64 包在原生 ARM runner 上构建
+            runner: ubuntu-24.04-arm
             extension: '.tgz'
 
     defaults:
@@ -66,21 +67,41 @@ jobs:
         with:
           dotnet-version: ${{ steps.sdk.outputs.version }}
 
+      - name: Install Linux Native AOT dependencies
+        if: runner.os == 'Linux'
+        shell: bash
+        working-directory: source
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y clang cmake zlib1g-dev
+
+      - name: Build Linux DTLS libraries
+        if: runner.os == 'Linux'
+        shell: bash
+        working-directory: source
+        run: |
+          # Native AOT 需要与发行环境 glibc 匹配的 DTLS 原生库；
+          # 通过环境变量 WttsLinuxDtlsAssets 传给 Directory.Build.targets。
+          dtls_assets="$PWD/build/artifacts/native-dependencies/dtls/$PUBLISH_RID"
+          bash build/native-dtls/build-linux.sh "$PUBLISH_RID" "$dtls_assets"
+          printf 'WttsLinuxDtlsAssets=%s\n' "$dtls_assets" >> "$GITHUB_ENV"
+
       - name: Publish package
         working-directory: source
         run: |
-          # --aot false   : Native AOT 需要同架构 clang 工具链，交叉编译不可用；
-          #                 首个发行版本先提供 JIT 包。
-          # --msix false  : MSIX 打包依赖 Windows SDK 的 makepri.exe，且需额外的包签名材料。
-          # --package-format zip : Windows 侧输出 zip，便于用户直接解压。
+          # --aot true   : 同时产出 JIT 包与 Native AOT 单文件包（归档名带 "(Native AOT)"）。
+          #                Windows 由 windows-2025 镜像自带的 VS C++ 工具链完成 AOT；
+          #                Linux 安装 clang 后编译；linux-arm64 使用原生 ARM runner。
+          # --msix false : MSIX 打包依赖 Windows SDK 的 makepri.exe，且需额外的包签名材料。
+          # --package-format zip : Windows 侧输出 zip，便于用户直接解压并复用为安装器载荷。
           $format = if ($env:PUBLISH_RID -like 'win-*') { 'zip' } else { '7z' }
-          dotnet run --project $env:PUBLISH_PROJECT --configuration Release --no-launch-profile -- run --rids $env:PUBLISH_RID --aot false --msix false --package-format $format
+          dotnet run --project $env:PUBLISH_PROJECT --configuration Release --no-launch-profile -- run --rids $env:PUBLISH_RID --aot true --msix false --package-format $format
 
       - name: Ensure NSIS is available
         if: runner.os == 'windows'
         shell: pwsh
         run: |
-          # windows-2022 镜像预装 NSIS，缺失时用 chocolatey 兜底。
+          # windows-2025 镜像预装 NSIS，缺失时用 chocolatey 兜底。
           $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe'
           if (-not (Test-Path -LiteralPath $nsis)) {
             choco install nsis -y --no-progress
@@ -111,21 +132,30 @@ jobs:
           $extension = '${{ matrix.extension }}'
           $packages = @(Get-ChildItem -LiteralPath $publishDir -File |
             Where-Object { $_.Name -like "*_${rid}_*$extension" })
-          if ($packages.Count -ne 1) {
-            $names = (Get-ChildItem -LiteralPath $publishDir -File | Select-Object -ExpandProperty Name) -join ', '
-            throw "Expected exactly one $extension package for $env:PUBLISH_RID, found $($packages.Count). Available: $names"
+          # 同一 RID 会产出 JIT 与 Native AOT 两个归档，分别暂存为发行资产
+          $jit = @($packages | Where-Object { $_.Name -notlike '*Native AOT*' })
+          $aot = @($packages | Where-Object { $_.Name -like '*Native AOT*' })
+          $names = (Get-ChildItem -LiteralPath $publishDir -File | Select-Object -ExpandProperty Name) -join ', '
+          if ($jit.Count -ne 1) {
+            throw "Expected exactly one JIT $extension package for $env:PUBLISH_RID, found $($jit.Count). Available: $names"
+          }
+          if ($aot.Count -ne 1) {
+            throw "Expected exactly one Native AOT $extension package for $env:PUBLISH_RID, found $($aot.Count). Available: $names"
           }
 
           $assetsDir = Join-Path $env:GITHUB_WORKSPACE 'release-assets'
           New-Item -ItemType Directory -Path $assetsDir -Force | Out-Null
 
-          $package = $packages[0]
-          if ($package.Length -le 0) { throw "Package $($package.Name) is empty." }
-          $version = [regex]::Match($package.Name, '_v(?<version>[0-9]+\.[0-9]+\.[0-9]+)').Groups['version'].Value
-          if ([string]::IsNullOrWhiteSpace($version)) { $version = 'unknown' }
-          $assetName = "NetworkBoostTool_v${version}_$($env:PUBLISH_RID)$extension"
-          Copy-Item -LiteralPath $package.FullName -Destination (Join-Path $assetsDir $assetName)
-          Write-Output "Staged $assetName ($([math]::Round($package.Length / 1MB, 2)) MB)"
+          # JIT 资产名：NetworkBoostTool_v{ver}_{rid}{ext}；AOT 资产名追加 _aot
+          foreach ($entry in @(@{ Package = $jit[0]; Suffix = '' }, @{ Package = $aot[0]; Suffix = '_aot' })) {
+            $package = $entry.Package
+            if ($package.Length -le 0) { throw "Package $($package.Name) is empty." }
+            $version = [regex]::Match($package.Name, '_v(?<version>[0-9]+\.[0-9]+\.[0-9]+)').Groups['version'].Value
+            if ([string]::IsNullOrWhiteSpace($version)) { $version = 'unknown' }
+            $assetName = "NetworkBoostTool_v${version}_$($env:PUBLISH_RID)$($entry.Suffix)$extension"
+            Copy-Item -LiteralPath $package.FullName -Destination (Join-Path $assetsDir $assetName)
+            Write-Output "Staged $assetName ($([math]::Round($package.Length / 1MB, 2)) MB)"
+          }
 
           # 安装版与便携版可执行文件（仅 Windows 平台产出），文件名已规范
           if ($env:PUBLISH_RID -like 'win-*') {
