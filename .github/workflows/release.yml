@@ -18,6 +18,8 @@ jobs:
   package:
     name: Package ${{ matrix.rid }}
     runs-on: ${{ matrix.runner }}
+    # Linux 平台的 DTLS 原生库构建尚不稳定，失败时不阻塞发行（Release 只收录成功平台的包）
+    continue-on-error: ${{ startsWith(matrix.rid, 'linux-') }}
     strategy:
       fail-fast: false
       matrix:
