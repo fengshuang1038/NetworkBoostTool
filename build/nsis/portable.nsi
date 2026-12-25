@@ -74,12 +74,11 @@ Section
   StrCpy $PAYLOAD_TARGET "$EXTRACT_DIR"
   Call ExtractPayload
 
-  ; 启动主程序。ExecShell 成功时返回空字符串，失败时返回错误描述。
+  ; 启动主程序。ExecShell 不向栈压入返回值，失败时只设置错误标志。
   ClearErrors
   ExecShell "open" "$EXTRACT_DIR\${PRODUCT_EXE}"
-  Pop $0
-  ${If} $0 != ""
-    MessageBox MB_OK|MB_ICONEXCLAMATION "无法自动启动程序（$0）。请手动运行：$EXTRACT_DIR\${PRODUCT_EXE}"
+  ${If} ${Errors}
+    MessageBox MB_OK|MB_ICONEXCLAMATION "无法自动启动程序，请手动运行：$EXTRACT_DIR\${PRODUCT_EXE}"
   ${EndIf}
 
   ; 程序已启动，直接结束安装器，不再显示完成页
