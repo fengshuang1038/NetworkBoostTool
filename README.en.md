@@ -29,6 +29,10 @@ Each release provides the following platforms:
 
 A `SHA256SUMS.txt` checksum file is included with each release.
 
+**JIT and Native AOT single-file builds**
+
+Windows archives come in two flavors: the **JIT build** (standard) and the **Native AOT single-file build** (file name suffixed with `_aot`). The AOT build is compiled to native machine code ahead of time — the main program is a single file, starts faster, and does not need bundled .NET runtime files. The Windows installer and portable build use the AOT package as their payload by default. Linux archives are JIT builds only for now.
+
 **Windows installer (Setup)**
 
 Run `*_Setup.exe` and follow the wizard. It installs into the current user's profile (no administrator rights required), creates Start Menu and desktop shortcuts, registers itself under "Apps & features", and can be removed from the "Uninstall" entry in the Start Menu.
@@ -77,12 +81,12 @@ macOS and Android can be built from source, but no release packages are publishe
 git clone --recursive https://github.com/fengshuang1038/NetworkBoostTool.git
 cd NetworkBoostTool
 
-# Publish a release package for the target platform
+# Publish a release package for the target platform (produces both JIT and Native AOT single-file packages)
 dotnet run --project src/BD.WTTS.Client.Tools.Publish/BD.WTTS.Client.Tools.Publish.csproj \
-  -c Release --no-launch-profile -- run --rids win-x64 --aot false --msix false --package-format zip
+  -c Release --no-launch-profile -- run --rids win-x64 --aot true --msix false --package-format zip
 ```
 
-Available values for `--rids`: `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`.
+Available values for `--rids`: `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`. Use `--aot false` to produce JIT packages only.
 
 See [doc/publish.md](./doc/publish.md) for more publishing details.
 
